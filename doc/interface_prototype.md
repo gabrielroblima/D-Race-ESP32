@@ -47,10 +47,10 @@
 ---
 
 * Struct `dataFrame_t`
-    - `uint32_t`
-    - `float`
-    - `float`
-    - `float`
-    - `float`
-    - `float`
-    - `float`
+    - `buttons` : `uint32_t`
+    - `left_joystick_x_axis` : `float`
+    - `left_joystick_y_axis` : `float`
+    - `right_joystick_x_axis` : `float`
+    - `right_joystick_y_axis` : `float`
+    - `LT` : `float`
+    - `RT` : `float`
