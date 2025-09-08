@@ -9,46 +9,46 @@
 
 # SPI:
 * `spi_init`
-    - OUTPUT: `enum SPIStatus`
+    - OUTPUT: `esp_err_t`
 
 * `spi_receive`
     - INPUT: `dataFrame_t*`
-    - OUTPUT: `enum SPIStatus`
+    - OUTPUT: `esp_err_t`
 
 * `spi_send`
     - INPUT: `dataFrame_t*`
-    - OUTPUT: `enum SPIStatus`
+    - OUTPUT: `esp_err_t`
 
 # UART:
 * `uart_init`
-    - OUTPUT: `enum UARTStatus`
+    - OUTPUT: `esp_err_t`
 
 * `uart_receive`
-    - OUTPUT: `enum UARTStatus`
+    - OUTPUT: `esp_err_t`
 
 * `uart_print_text`
-    - OUTPUT: `enum UARTStatus`
+    - OUTPUT: `esp_err_t`
 
 * `uart_print_data_frame`
     - INPUT: `dataFrame_t*`
-    - OUTPUT: `enum UARTStatus`
+    - OUTPUT: `esp_err_t`
 
 # WIFI:
 * Function `wifi_init`
-    - OUTPUT: `enum WIFIStatus`
+    - OUTPUT: `esp_err_t`
 
 * Function `wifi_receive`
-    - OUTPUT: `enum WIFIStatus`
+    - OUTPUT: `esp_err_t`
 
 * Function `wifi_send`
     - INPUT: left to be defined
-    - OUTPUT: `enum WIFIStatus`
+    - OUTPUT: `esp_err_t`
 
 ---
 
 * Struct `dataFrame_t`
     - `buttons` : `uint32_t`
-    - `left_joystick_x_axis` : `float`
+    - `WIFIleft_joystick_x_axis` : `float`
     - `left_joystick_y_axis` : `float`
     - `right_joystick_x_axis` : `float`
     - `right_joystick_y_axis` : `float`
