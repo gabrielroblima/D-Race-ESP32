@@ -4,13 +4,13 @@
 #include <stdint.h>
 
 typedef struct dataFrame {
-    uint32_t buttons;
-    float left_joystick_x_axis;
-    float left_joystick_y_axis;
-    float right_joystick_x_axis;
-    float right_joystick_y_axis;
-    float LT;
-    float RT;
+    uint32_t buttons ;
+    float left_joystick_x_axis ;
+    float left_joystick_y_axis ;
+    float right_joystick_x_axis ;
+    float right_joystick_y_axis ;
+    float LT ;
+    float RT ;
 } dataFrame_t ;
 
 #endif // DATA_FRAME_H
