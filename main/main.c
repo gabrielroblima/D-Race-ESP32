@@ -1,7 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "esp_flash.h"
 
-int app_main(){
-  printf("Hello World!\n");
-  return 0;
+int app_main()
+{
+    return EXIT_SUCCESS ;
 }
