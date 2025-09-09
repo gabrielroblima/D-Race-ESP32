@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include "esp_flash.h"
 
-int app_main()
+void app_main(void)
 {
-    return EXIT_SUCCESS ;
+
 }

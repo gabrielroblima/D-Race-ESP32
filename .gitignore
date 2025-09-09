@@ -1,0 +1,5 @@
+build_main_app/
+build_spi_test/
+build_uart_test/
+build_wifi_test/
+sdkconfig
