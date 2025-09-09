@@ -3,8 +3,8 @@
 
 #include "esp_err.h"
 
-esp_err_t wifi_init(void);
-esp_err_t wifi_receive(void);
-esp_err_t wifi_send(void);
+esp_err_t wifi_init(void) ;
+esp_err_t wifi_receive(dataFrame_t  *const df) ;
+esp_err_t wifi_send(const dataFrame_t  *const df) ;
 
 #endif // WIFI_H
