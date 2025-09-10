@@ -31,7 +31,7 @@
     - OUTPUT: `esp_err_t`
 
 * `uart_print_data_frame`
-    - INPUT: `dataFrame_t*`
+    - INPUT: `const dataFrame_t*`
     - OUTPUT: `esp_err_t`
 
 # WIFI:
