@@ -16,7 +16,7 @@
     - OUTPUT: `esp_err_t`
 
 * `spi_send`
-    - INPUT: `dataFrame_t*`
+    - INPUT: `spi_device_handle_t*, const dataFrame_t*`
     - OUTPUT: `esp_err_t`
 
 # UART:

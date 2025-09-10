@@ -1,5 +1,5 @@
 idf_component_register(
     SRCS "spi_test.c"
     INCLUDE_DIRS "."
-    REQUIRES spi uart wifi utils spi_flash driver
+    REQUIRES spi uart utils driver
 )
