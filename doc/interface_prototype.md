@@ -23,15 +23,12 @@
 * `uart_init`
     - OUTPUT: `esp_err_t`
 
-* `uart_receive`
-    - OUTPUT: `esp_err_t`
-
 * `uart_print_text`
     - INPUT: `const char*`
     - OUTPUT: `esp_err_t`
 
 * `uart_print_data_frame`
-    - INPUT: `const dataFrame_t*`
+    - INPUT: `const dataFrame_t* const`
     - OUTPUT: `esp_err_t`
 
 # WIFI:
