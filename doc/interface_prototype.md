@@ -27,6 +27,7 @@
     - OUTPUT: `esp_err_t`
 
 * `uart_print_text`
+    - INPUT: `const char*`
     - OUTPUT: `esp_err_t`
 
 * `uart_print_data_frame`
