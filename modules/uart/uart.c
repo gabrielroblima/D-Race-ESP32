@@ -40,7 +40,7 @@ esp_err_t uart_print_text(const char* string)
     return ESP_OK ;
 }
 
-esp_err_t uart_print_data_frame(const dataFrame_t *frame)
+esp_err_t uart_print_data_frame(const dataFrame_t* const frame)
 {
     char text[MAX_STRING_LENGTH] ;
     int status = sprintf(text, "dataFrame_t:\r\n    -buttons: %ld\r\n    -left_joystick_x_axis: %f\r\n    -left_joystick_y_axis: %f\r\n    -right_joystick_x_axis: %f\r\n    -right_joystick_y_axis: %f\r\n    -LT: %f\r\n    -RT: %f\r\n",

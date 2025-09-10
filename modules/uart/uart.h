@@ -12,6 +12,6 @@
 
 esp_err_t uart_init() ;
 esp_err_t uart_print_text(const char *string) ;
-esp_err_t uart_print_data_frame(const dataFrame_t*) ;
+esp_err_t uart_print_data_frame(const dataFrame_t* const frame) ;
 
 #endif // UART_H
