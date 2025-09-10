@@ -9,10 +9,11 @@
 
 void app_main(void)
 {
-    dataFrame_t data_frame ;
+    dataFrame_t data_frame = {852, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6} ;
     if ( uart_init() != ESP_OK) {
         exit(-1) ;
     }
     const char *text = "Hello UART World!\r\n" ;
     uart_print_text(text) ;
+    uart_print_data_frame(&data_frame) ;
 }

@@ -1,4 +1,5 @@
 #include <string.h>
+#include "global_defs.h"
 #include "uart.h"
 #include "driver/uart.h"
 
@@ -37,4 +38,21 @@ esp_err_t uart_print_text(const char* string)
         return ESP_FAIL ;
     }
     return ESP_OK ;
+}
+
+esp_err_t uart_print_data_frame(const dataFrame_t *frame)
+{
+    char text[MAX_STRING_LENGTH] ;
+    int status = sprintf(text, "dataFrame_t:\r\n    -buttons: %ld\r\n    -left_joystick_x_axis: %f\r\n    -left_joystick_y_axis: %f\r\n    -right_joystick_x_axis: %f\r\n    -right_joystick_y_axis: %f\r\n    -LT: %f\r\n    -RT: %f\r\n",
+		    frame -> buttons,
+		    frame -> left_joystick_x_axis,
+		    frame -> left_joystick_y_axis,
+		    frame -> right_joystick_x_axis,
+		    frame -> right_joystick_y_axis,
+		    frame -> LT,
+		    frame -> RT) ;
+    if ( status < 0) {
+        return ESP_FAIL ;
+    }
+    return uart_print_text((const char*) text) ;
 }

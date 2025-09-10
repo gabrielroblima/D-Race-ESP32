@@ -1,7 +1,7 @@
 #ifndef DATA_FRAME_H
 #define DATA_FRAME_H
 
-#include <stdint.h>
+#include <inttypes.h>
 
 typedef struct dataFrame {
     uint32_t buttons ;
