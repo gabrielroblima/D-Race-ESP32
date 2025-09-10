@@ -53,7 +53,7 @@ case "$ACTION" in
         $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -DIDF_TARGET=esp32c3 build
         ;;
     menuconfig)
-        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME menuconfig
+        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -DIDF_TARGET=esp32c3 menuconfig
         ;;
     flash)
         if [[ -z "$APP_NAME" ]]; then
