@@ -13,7 +13,7 @@ ACTION=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        build|flash|monitor|clean)
+        build|menuconfig|flash|monitor|clean)
             ACTION="$1"
             shift
             ;;
@@ -36,6 +36,7 @@ done
 if [[ -z "$ACTION" ]]; then
     echo "Usage:"
     echo "  $0 <app_name> build"
+    echo "  $0 <app_name> menuconfig"
     echo "  $0 <app_name> -p <port> flash"
     echo "  $0 <app_name> -p <port> monitor"
     echo "  $0 clean"
@@ -50,6 +51,9 @@ case "$ACTION" in
             exit 1
         fi
         $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -DIDF_TARGET=esp32c3 build
+        ;;
+    menuconfig)
+        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME menuconfig
         ;;
     flash)
         if [[ -z "$APP_NAME" ]]; then
