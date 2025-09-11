@@ -1,5 +1,5 @@
 idf_component_register(
     SRCS "spi.c"
     INCLUDE_DIRS "."
-    REQUIRES driver utils uart
+    REQUIRES uart driver utils
 )

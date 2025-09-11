@@ -1,5 +1,4 @@
 #include "spi.h"
-#include "uart.h"
 
 esp_err_t spi_init(spi_device_handle_t *handle)
 {
