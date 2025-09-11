@@ -1,6 +1,22 @@
 #include "wifi.h"
 #include "global_defs.h"
 
+/*******************udpserver*****************/
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+/* Server's port number, listen at 3333 */
+#define SERVPORT 3333
+
+
+/*******************esp32 stuff*****************/
+
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -27,12 +43,24 @@
 static void wifi_init_phase(void) ;
 static void wifi_config_phase(void) ;
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) ;
+static void udp_server(void);
 
 esp_err_t wifi_init(void)
 {
     wifi_init_phase() ;
     wifi_config_phase() ;
     return ESP_OK ;
+}
+
+esp_err_t wifi_receive(dataFrame_t *const df)
+{
+  udp_server() ;
+  return ESP_OK ;
+}
+
+esp_err_t wifi_send(const dataFrame_t *const df)
+{
+  return ESP_OK ;
 }
 
 static void wifi_init_phase(void)
@@ -97,4 +125,75 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
     ESP_LOGI(TAG, "station "MACSTR" leave, AID=%d, reason=%d",
              MAC2STR(event->mac), event->aid, event->reason) ;
     }
+}
+
+/*
+ * https://www.tenouk.com/Module41a.html
+ */
+static void udp_server(void)
+{
+    /* Variable and structure definitions. */
+    int socket_descriptor, rc ;
+    struct sockaddr_in serveraddr, clientaddr ;
+    int clientaddrlen = sizeof(clientaddr) ;
+    int serveraddrlen = sizeof(serveraddr) ;
+    char buffer[100] ;
+    char *bufptr = buffer ;
+    int buflen = sizeof(buffer) ;
+
+    /* get a socket descriptor */
+    if( (socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
+        perror("UDP server - socket() error") ;
+        exit(-1) ;
+    }
+    else {
+        printf("UDP server - socket() is OK\n") ;
+    }
+    printf("UDP server - try to bind...\n") ;
+
+    /* bind to address */
+    memset(&serveraddr, 0x00, serveraddrlen) ;
+    serveraddr.sin_family = AF_INET ;
+    serveraddr.sin_port = htons(SERVPORT) ;
+    serveraddr.sin_addr.s_addr = htonl(INADDR_ANY) ;
+    if( (rc = bind(socket_descriptor, (struct sockaddr *)&serveraddr, serveraddrlen)) < 0 )
+    {
+        perror("UDP server - bind() error") ;
+        close(socket_descriptor) ;
+        /* If something wrong with socket(), just exit lol */
+        exit(-1) ;
+    }
+
+    else {
+        printf("UDP server - bind() is OK\n") ;
+    }
+    printf("Using IP %s and port %d\n", inet_ntoa(serveraddr.sin_addr), SERVPORT) ;
+    printf("UDP server - Listening...\n") ;
+
+    rc = recvfrom(socket_descriptor, bufptr, buflen, 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
+    if( rc < 0 ) {
+        perror("UDP Server - recvfrom() error") ;
+        close(socket_descriptor) ;
+        exit(-1) ;
+    }
+    else {
+        printf("UDP Server - recvfrom() is OK...\n") ;
+    }
+    printf("UDP Server received the following:\n \"%s\" message\n", bufptr) ;
+    printf("from port %d and address %s.\n", ntohs(clientaddr.sin_port),
+    inet_ntoa(clientaddr.sin_addr)) ;
+
+    printf("UDP Server replying to the stupid UDP client...\n") ;
+    rc = sendto(socket_descriptor, bufptr, buflen, 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
+    if( rc < 0 ) {
+        perror("UDP server - sendto() error") ;
+        close(socket_descriptor) ;
+        exit(-1) ;
+    }
+    else {
+        printf("UDP Server - sendto() is OK...\n") ;
+    }
+
+    close(socket_descriptor) ;
+    exit(0) ;
 }
