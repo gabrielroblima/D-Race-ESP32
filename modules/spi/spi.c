@@ -1,4 +1,5 @@
 #include "spi.h"
+#include "uart.h"
 
 esp_err_t spi_init(spi_device_handle_t *handle)
 {
@@ -7,7 +8,10 @@ esp_err_t spi_init(spi_device_handle_t *handle)
     spi_bus_config_t spi_config = {
         .mosi_io_num = MOSI,
         .miso_io_num = MISO,
-        .sclk_io_num = SCLK
+        .sclk_io_num = SCLK,
+        .quadwp_io_num = WPIO,
+        .quadhd_io_num = HDIO,
+        .max_transfer_sz = MAXZ
     } ;
 
     spi_device_interface_config_t spi_device_confg = {
@@ -27,24 +31,26 @@ esp_err_t spi_init(spi_device_handle_t *handle)
     if ( status != ESP_OK) {
         return status ;
     }
-
+    
     return ESP_OK ;
 }
 
 esp_err_t spi_send(spi_device_handle_t *handle, const dataFrame_t *frame)
 {
     esp_err_t status ;
-    spi_transaction_t t ;
+    dataFrame_t rx = {0} ;
 
-    memset(&t, 0, sizeof(t)) ;
+    spi_transaction_t t = {0} ;
 
     t.length = sizeof(dataFrame_t) * 8 ;
     t.tx_buffer = frame ;
+    t.rx_buffer = &rx ;
+    
 
     status = spi_device_transmit(*handle, &t) ;
     if ( status != ESP_OK) {
         return status ;
     }
-
+    
     return ESP_OK ;
 }

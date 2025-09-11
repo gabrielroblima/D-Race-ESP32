@@ -3,14 +3,16 @@
 
 #include <string.h>
 #include "driver/spi_master.h"
-#include "uart.h"
 
-#define MOSI         6
-#define MISO         5
-#define SCLK         4
-#define CS           7
+#define MOSI         2
+#define MISO         1
+#define SCLK         0
+#define CS           3
+#define WPIO        -1
+#define HDIO        -1
+#define MAXZ        -1
 
-#define CLK          1000000
+#define CLK          625000
 #define DUTY         128
 #define MODE         0
 #define QUEUE_SIZE   1
