@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "driver/spi_master.h"
+#include "uart.h"
 
 #define MOSI         2
 #define MISO         1
