@@ -49,7 +49,6 @@ esp_err_t wifi_init(void)
 {
     wifi_init_phase() ;
     wifi_config_phase() ;
-    udp_server() ;
     return ESP_OK ;
 }
 
