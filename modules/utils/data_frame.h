@@ -3,6 +3,8 @@
 
 #include <inttypes.h>
 
+#define NUMBER_OF_DATAFRAME_FIELDS 7
+
 typedef struct dataFrame {
     uint32_t buttons ;
     float left_joystick_x_axis ;
