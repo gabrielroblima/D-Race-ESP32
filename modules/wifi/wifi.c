@@ -40,6 +40,7 @@
 #define DRACE_GTK_REKEY_INTERVAL 0
 #endif
 
+static void NVS_init(void) ;
 static void wifi_init_phase(void) ;
 static void wifi_config_phase(void) ;
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) ;
@@ -47,6 +48,7 @@ static void udp_server(void);
 
 esp_err_t wifi_init(void)
 {
+    NVS_init() ;
     wifi_init_phase() ;
     wifi_config_phase() ;
     return ESP_OK ;
@@ -63,8 +65,21 @@ esp_err_t wifi_send(const dataFrame_t *const df)
   return ESP_OK ;
 }
 
+static void NVS_init(void)
+{
+    esp_err_t ret = nvs_flash_init() ;
+    if ( ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND ) {
+      ESP_ERROR_CHECK(nvs_flash_erase()) ;
+      ret = nvs_flash_init() ;
+    }
+    ESP_ERROR_CHECK(ret) ;
+}
+
+
 static void wifi_init_phase(void)
 {
+    ESP_LOGI(TAG, "ESP_WIFI_MODE_AP") ;
+
     ESP_ERROR_CHECK(esp_netif_init()) ;
     ESP_ERROR_CHECK(esp_event_loop_create_default()) ;
     esp_netif_create_default_wifi_ap() ;
