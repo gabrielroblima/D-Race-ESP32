@@ -11,13 +11,26 @@
 
 void app_main(void)
 {
+    dataFrame_t wifi_frame_rcv ;
     spi_device_handle_t spi_handle ;
-    if ( init_interfaces(&spi_handle) != ESP_OK) {
+    int socket_descriptor ;
+    struct sockaddr clientaddr ;
+    if ( init_interfaces(&spi_handle, &socket_descriptor, &clientaddr) != ESP_OK) {
         exit(-1) ;
+    }
+    while ( 1) {
+        if ( wifi_receive(&wifi_frame_rcv, &socket_descriptor, &clientaddr) != ESP_OK) {
+            exit(-1) ;
+        }
+        uart_print_data_frame(&wifi_frame_rcv) ;
+        // Add checks on received values (?)
+        if ( spi_send(&spi_handle, (dataFrame_t* const) &wifi_frame_rcv) != ESP_OK) {
+            exit(-1) ;
+        }
     }
 }
 
-esp_err_t init_interfaces(spi_device_handle_t *spi_handle)
+esp_err_t init_interfaces(spi_device_handle_t *spi_handle, int *socket_descriptor, struct sockaddr *clientaddr)
 {
     esp_err_t status ;
 
@@ -36,7 +49,7 @@ esp_err_t init_interfaces(spi_device_handle_t *spi_handle)
     uart_print_text("SPI initialized.\r\n") ;
 
     /* WIFI init */
-    status = wifi_init() ;
+    status = wifi_init(socket_descriptor, clientaddr) ;
     if ( status != ESP_OK) {
         return status ;
     }

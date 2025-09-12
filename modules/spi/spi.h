@@ -13,7 +13,7 @@
 #define HDIO        -1
 #define MAXZ        -1
 
-#define CLK          625000
+#define CLK          20000000
 #define DUTY         128
 #define MODE         0
 #define QUEUE_SIZE   1

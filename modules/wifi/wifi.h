@@ -1,15 +1,24 @@
 #ifndef WIFI_H
 #define WIFI_H
 
+#include <netinet/in.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
 #include "data_frame.h"
 #include "esp_err.h"
 
 #define TAG "wifi station"
 
+#define DRACE_ESP_WIFI_SSID      CONFIG_ESP_WIFI_SSID
+#define DRACE_ESP_WIFI_PASS      CONFIG_ESP_WIFI_PASSWORD
+#define DRACE_ESP_WIFI_CHANNEL   CONFIG_ESP_WIFI_CHANNEL
+#define DRACE_MAX_STA_CONN       CONFIG_ESP_MAX_STA_CONN
+
 typedef const char* esp_event_base_t ;
 
-esp_err_t wifi_init(void) ;
-esp_err_t wifi_receive(dataFrame_t *const df) ;
+esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
+esp_err_t wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
 esp_err_t wifi_send(const dataFrame_t *const df) ;
 
 #endif // WIFI_H
