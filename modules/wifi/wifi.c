@@ -41,7 +41,7 @@
 #endif
 
 static void NVS_init(void) ;
-static int data_formatting(dataFrame_t* const df, const char* const udp_data) ;
+static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data) ;
 static void wifi_init_phase(void) ;
 static void wifi_config_phase(void) ;
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) ;
@@ -76,16 +76,15 @@ static void NVS_init(void)
     ESP_ERROR_CHECK(ret) ;
 }
 
-static int data_formatting(dataFrame_t* const df, const char* const udp_data)
+static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data)
 {
-  return sscanf(udp_data, "%lu %f %f %f %f %f %f",
-                &df->buttons,
-                &df->left_joystick_x_axis ,
-                &df->left_joystick_y_axis ,
-                &df->right_joystick_x_axis ,
-                &df->right_joystick_y_axis ,
-                &df->LT,
-                &df->RT) ;
+  memcpy(&df->buttons, udp_data, sizeof(uint32_t)) ;
+  memcpy(&df->left_joystick_x_axis, udp_data+4, sizeof(float)) ;
+  memcpy(&df->left_joystick_y_axis, udp_data+8, sizeof(float)) ;
+  memcpy(&df->right_joystick_x_axis, udp_data+12, sizeof(float)) ;
+  memcpy(&df->right_joystick_y_axis, udp_data+16, sizeof(float)) ;
+  memcpy(&df->LT, udp_data+20, sizeof(float)) ;
+  memcpy(&df->RT, udp_data+24, sizeof(float)) ;
 }
 
 static void wifi_init_phase(void)
@@ -164,9 +163,7 @@ static void udp_server(dataFrame_t* const df)
     struct sockaddr_in serveraddr, clientaddr ;
     int clientaddrlen = sizeof(clientaddr) ;
     int serveraddrlen = sizeof(serveraddr) ;
-    char buffer[100] ;
-    char *bufptr = buffer ;
-    int buflen = sizeof(buffer) ;
+    uint8_t buffer[28] ;
 
     /* get a socket descriptor */
     if( (socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
@@ -199,7 +196,7 @@ static void udp_server(dataFrame_t* const df)
 
     while(1) {
 
-      rc = recvfrom(socket_descriptor, buffer, buflen, 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
+      rc = recvfrom(socket_descriptor, (void*) buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
 
       if( rc < 0 ) {
           perror("UDP Server - recvfrom() error") ;
@@ -210,25 +207,18 @@ static void udp_server(dataFrame_t* const df)
           printf("UDP Server - recvfrom() is OK...\n") ;
       }
 
-      printf("UDP Server received the following:\n \"%s\" message\n", buffer) ;
-
-      if( !(NUMBER_OF_DATAFRAME_FIELDS == data_formatting(df, buffer)) ) {
-        printf("Data formatting failed ! ") ;
-        /* exit(-1) ; */
-      }
-
-
       printf("from port %d and address %s.\n", ntohs(clientaddr.sin_port),
       inet_ntoa(clientaddr.sin_addr)) ;
 
       printf("UDP Server replying to the stupid UDP client...\n") ;
-      rc = sendto(socket_descriptor, bufptr, buflen, 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
+      rc = sendto(socket_descriptor, buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
       if( rc < 0 ) {
           perror("UDP server - sendto() error") ;
           close(socket_descriptor) ;
           exit(-1) ;
       }
       else {
+        data_formatting(df, buffer) ;
         printf("UDP Server - sendto() is OK...\n") ;
       }
 
