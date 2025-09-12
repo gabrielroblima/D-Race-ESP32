@@ -74,7 +74,7 @@ case "$ACTION" in
         $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -p $PORT monitor
         ;;
     clean)
-        rm -rf ./build*
-        rm sdkconfig
+        rm -rf ./build* 2> /dev/null
+        rm sdkconfig 2> /dev/null
 esac
 

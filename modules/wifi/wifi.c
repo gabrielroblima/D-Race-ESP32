@@ -6,10 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
+
 
 /* Server's port number, listen at 3333 */
 #define SERVPORT 3333
@@ -29,11 +26,6 @@
 #include "lwip/err.h"
 #include "lwip/sys.h"
 
-#define DRACE_ESP_WIFI_SSID      CONFIG_ESP_WIFI_SSID
-#define DRACE_ESP_WIFI_PASS      CONFIG_ESP_WIFI_PASSWORD
-#define DRACE_ESP_WIFI_CHANNEL   CONFIG_ESP_WIFI_CHANNEL
-#define DRACE_MAX_STA_CONN       CONFIG_ESP_MAX_STA_CONN
-
 #if CONFIG_ESP_GTK_REKEYING_ENABLE
 #define DRACE_GTK_REKEY_INTERVAL CONFIG_ESP_GTK_REKEY_INTERVAL
 #else
@@ -41,23 +33,34 @@
 #endif
 
 static void NVS_init(void) ;
-static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data) ;
+static void format_data(dataFrame_t* const df, const uint8_t* const udp_data) ;
 static void wifi_init_phase(void) ;
 static void wifi_config_phase(void) ;
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) ;
-static void udp_server(dataFrame_t* const df) ;
+static void udp_server_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
 
-esp_err_t wifi_init(void)
+esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)
 {
     NVS_init() ;
     wifi_init_phase() ;
     wifi_config_phase() ;
+    udp_server_init(socket_descriptor, clientaddr) ;
     return ESP_OK ;
 }
 
-esp_err_t wifi_receive(dataFrame_t *const df)
+esp_err_t wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)
 {
-    udp_server(df) ;
+    uint8_t buffer[28] ;
+    int rc ;
+    int clientaddrlen = sizeof(*clientaddr) ;
+    rc = recvfrom(*socket_descriptor, (void*) buffer, sizeof(buffer), 0, clientaddr, (socklen_t *) &clientaddrlen) ;
+    if( rc < 0) {
+        perror("UDP Server - recvfrom() error") ;
+        close(*socket_descriptor) ;
+        exit(-1) ;
+    } else {
+        format_data(df, (const uint8_t *const) buffer) ;
+    }
     return ESP_OK ;
 }
 
@@ -76,15 +79,15 @@ static void NVS_init(void)
     ESP_ERROR_CHECK(ret) ;
 }
 
-static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data)
+static void format_data(dataFrame_t* const df, const uint8_t* const udp_data)
 {
-  memcpy(&df->buttons, udp_data, sizeof(uint32_t)) ;
-  memcpy(&df->left_joystick_x_axis, udp_data+4, sizeof(float)) ;
-  memcpy(&df->left_joystick_y_axis, udp_data+8, sizeof(float)) ;
-  memcpy(&df->right_joystick_x_axis, udp_data+12, sizeof(float)) ;
-  memcpy(&df->right_joystick_y_axis, udp_data+16, sizeof(float)) ;
-  memcpy(&df->LT, udp_data+20, sizeof(float)) ;
-  memcpy(&df->RT, udp_data+24, sizeof(float)) ;
+    memcpy((void *) &(df->buttons), udp_data, sizeof(uint32_t)) ;
+    memcpy((void *) &(df->left_joystick_x_axis), udp_data+4, sizeof(float)) ;
+    memcpy((void *) &(df->left_joystick_y_axis), udp_data+8, sizeof(float)) ;
+    memcpy((void *) &(df->right_joystick_x_axis), udp_data+12, sizeof(float)) ;
+    memcpy((void *) &(df->right_joystick_y_axis), udp_data+16, sizeof(float)) ;
+    memcpy((void *) &(df->LT), udp_data+20, sizeof(float)) ;
+    memcpy((void *) &(df->RT), udp_data+24, sizeof(float)) ;
 }
 
 static void wifi_init_phase(void)
@@ -105,10 +108,8 @@ static void wifi_init_phase(void)
                                                         NULL)) ;
 }
 
-
 static void wifi_config_phase(void)
 {
-
     wifi_config_t wifi_config = {
         .ap = {
             .ssid = DRACE_ESP_WIFI_SSID,
@@ -153,20 +154,15 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
     }
 }
 
-/*
- * https://www.tenouk.com/Module41a.html
- */
-static void udp_server(dataFrame_t* const df)
+static void udp_server_init(int *socket_descriptor, struct sockaddr *clientaddr)
 {
     /* Variable and structure definitions. */
-    int socket_descriptor, rc ;
-    struct sockaddr_in serveraddr, clientaddr ;
-    int clientaddrlen = sizeof(clientaddr) ;
+    struct sockaddr_in serveraddr ;
+    int rc ;
     int serveraddrlen = sizeof(serveraddr) ;
-    uint8_t buffer[28] ;
 
     /* get a socket descriptor */
-    if( (socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
+    if( (*socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
         perror("UDP server - socket() error") ;
         exit(-1) ;
     }
@@ -180,11 +176,10 @@ static void udp_server(dataFrame_t* const df)
     serveraddr.sin_family = AF_INET ;
     serveraddr.sin_port = htons(SERVPORT) ;
     serveraddr.sin_addr.s_addr = htonl(INADDR_ANY) ;
-    if( (rc = bind(socket_descriptor, (struct sockaddr *)&serveraddr, serveraddrlen)) < 0 )
+    if( (rc = bind(*socket_descriptor, (struct sockaddr *)&serveraddr, serveraddrlen)) < 0 )
     {
         perror("UDP server - bind() error") ;
-        close(socket_descriptor) ;
-        /* If something wrong with socket(), just exit lol */
+        close(*socket_descriptor) ;
         exit(-1) ;
     }
 
@@ -193,37 +188,4 @@ static void udp_server(dataFrame_t* const df)
     }
     printf("Using IP %s and port %d\n", inet_ntoa(serveraddr.sin_addr), SERVPORT) ;
     printf("UDP server - Listening...\n") ;
-
-    while(1) {
-
-      rc = recvfrom(socket_descriptor, (void*) buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
-
-      if( rc < 0 ) {
-          perror("UDP Server - recvfrom() error") ;
-          close(socket_descriptor) ;
-          exit(-1) ;
-      }
-      else {
-          printf("UDP Server - recvfrom() is OK...\n") ;
-      }
-
-      printf("from port %d and address %s.\n", ntohs(clientaddr.sin_port),
-      inet_ntoa(clientaddr.sin_addr)) ;
-
-      printf("UDP Server replying to the stupid UDP client...\n") ;
-      rc = sendto(socket_descriptor, buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
-      if( rc < 0 ) {
-          perror("UDP server - sendto() error") ;
-          close(socket_descriptor) ;
-          exit(-1) ;
-      }
-      else {
-        data_formatting(df, buffer) ;
-        printf("UDP Server - sendto() is OK...\n") ;
-      }
-
-    }
-
-    close(socket_descriptor) ;
-    exit(0) ;
 }
