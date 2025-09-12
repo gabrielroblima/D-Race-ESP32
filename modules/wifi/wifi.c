@@ -1,5 +1,5 @@
 #include "wifi.h"
-#include "global_defs.h"
+#include <string.h>
 
 /*******************udpserver*****************/
 
@@ -41,10 +41,11 @@
 #endif
 
 static void NVS_init(void) ;
+static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data) ;
 static void wifi_init_phase(void) ;
 static void wifi_config_phase(void) ;
 static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t event_id, void* event_data) ;
-static void udp_server(void);
+static void udp_server(dataFrame_t* const df) ;
 
 esp_err_t wifi_init(void)
 {
@@ -56,13 +57,13 @@ esp_err_t wifi_init(void)
 
 esp_err_t wifi_receive(dataFrame_t *const df)
 {
-  udp_server() ;
-  return ESP_OK ;
+    udp_server(df) ;
+    return ESP_OK ;
 }
 
 esp_err_t wifi_send(const dataFrame_t *const df)
 {
-  return ESP_OK ;
+    return ESP_OK ;
 }
 
 static void NVS_init(void)
@@ -75,6 +76,16 @@ static void NVS_init(void)
     ESP_ERROR_CHECK(ret) ;
 }
 
+static void data_formatting(dataFrame_t* const df, const uint8_t* const udp_data)
+{
+  memcpy(&df->buttons, udp_data, sizeof(uint32_t)) ;
+  memcpy(&df->left_joystick_x_axis, udp_data+4, sizeof(float)) ;
+  memcpy(&df->left_joystick_y_axis, udp_data+8, sizeof(float)) ;
+  memcpy(&df->right_joystick_x_axis, udp_data+12, sizeof(float)) ;
+  memcpy(&df->right_joystick_y_axis, udp_data+16, sizeof(float)) ;
+  memcpy(&df->LT, udp_data+20, sizeof(float)) ;
+  memcpy(&df->RT, udp_data+24, sizeof(float)) ;
+}
 
 static void wifi_init_phase(void)
 {
@@ -145,16 +156,14 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
 /*
  * https://www.tenouk.com/Module41a.html
  */
-static void udp_server(void)
+static void udp_server(dataFrame_t* const df)
 {
     /* Variable and structure definitions. */
     int socket_descriptor, rc ;
     struct sockaddr_in serveraddr, clientaddr ;
     int clientaddrlen = sizeof(clientaddr) ;
     int serveraddrlen = sizeof(serveraddr) ;
-    char buffer[100] ;
-    char *bufptr = buffer ;
-    int buflen = sizeof(buffer) ;
+    uint8_t buffer[28] ;
 
     /* get a socket descriptor */
     if( (socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
@@ -185,28 +194,34 @@ static void udp_server(void)
     printf("Using IP %s and port %d\n", inet_ntoa(serveraddr.sin_addr), SERVPORT) ;
     printf("UDP server - Listening...\n") ;
 
-    rc = recvfrom(socket_descriptor, bufptr, buflen, 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
-    if( rc < 0 ) {
-        perror("UDP Server - recvfrom() error") ;
-        close(socket_descriptor) ;
-        exit(-1) ;
-    }
-    else {
-        printf("UDP Server - recvfrom() is OK...\n") ;
-    }
-    printf("UDP Server received the following:\n \"%s\" message\n", bufptr) ;
-    printf("from port %d and address %s.\n", ntohs(clientaddr.sin_port),
-    inet_ntoa(clientaddr.sin_addr)) ;
+    while(1) {
 
-    printf("UDP Server replying to the stupid UDP client...\n") ;
-    rc = sendto(socket_descriptor, bufptr, buflen, 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
-    if( rc < 0 ) {
-        perror("UDP server - sendto() error") ;
-        close(socket_descriptor) ;
-        exit(-1) ;
-    }
-    else {
+      rc = recvfrom(socket_descriptor, (void*) buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr,(socklen_t *) &clientaddrlen) ;
+
+      if( rc < 0 ) {
+          perror("UDP Server - recvfrom() error") ;
+          close(socket_descriptor) ;
+          exit(-1) ;
+      }
+      else {
+          printf("UDP Server - recvfrom() is OK...\n") ;
+      }
+
+      printf("from port %d and address %s.\n", ntohs(clientaddr.sin_port),
+      inet_ntoa(clientaddr.sin_addr)) ;
+
+      printf("UDP Server replying to the stupid UDP client...\n") ;
+      rc = sendto(socket_descriptor, buffer, sizeof(buffer), 0, (struct sockaddr *)&clientaddr, clientaddrlen) ;
+      if( rc < 0 ) {
+          perror("UDP server - sendto() error") ;
+          close(socket_descriptor) ;
+          exit(-1) ;
+      }
+      else {
+        data_formatting(df, buffer) ;
         printf("UDP Server - sendto() is OK...\n") ;
+      }
+
     }
 
     close(socket_descriptor) ;
