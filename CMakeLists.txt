@@ -1,6 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 set(EXTRA_COMPONENT_DIRS
+        "./apps/main_app/tasks"
         "./modules/spi"
         "./modules/uart"
         "./modules/wifi"
