@@ -1,30 +1,17 @@
-#include "wifi.h"
-#include <string.h>
-
-/*******************udpserver*****************/
-
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-/* Server's port number, listen at 3333 */
-#define SERVPORT 3333
-
-
-/*******************esp32 stuff*****************/
-
-#include <string.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "esp_mac.h"
-#include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
-#include "nvs_flash.h"
-
+#include "esp_mac.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "lwip/err.h"
 #include "lwip/sys.h"
+#include "nvs_flash.h"
+#include "wifi.h"
+
+#define SERVPORT 3333
 
 #if CONFIG_ESP_GTK_REKEYING_ENABLE
 #define DRACE_GTK_REKEY_INTERVAL CONFIG_ESP_GTK_REKEY_INTERVAL
@@ -48,20 +35,17 @@ esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)
     return ESP_OK ;
 }
 
-esp_err_t wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)
+enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)
 {
     uint8_t buffer[28] ;
     int rc ;
     int clientaddrlen = sizeof(*clientaddr) ;
     rc = recvfrom(*socket_descriptor, (void*) buffer, sizeof(buffer), 0, clientaddr, (socklen_t *) &clientaddrlen) ;
-    if( rc < 0) {
-        perror("UDP Server - recvfrom() error") ;
-        close(*socket_descriptor) ;
-        exit(-1) ;
-    } else {
+    if( rc > 0) {
         format_data(df, (const uint8_t *const) buffer) ;
+        return DATA_RECEIVED ;
     }
-    return ESP_OK ;
+    return NO_DATA ;
 }
 
 esp_err_t wifi_send(const dataFrame_t *const df)
@@ -72,7 +56,7 @@ esp_err_t wifi_send(const dataFrame_t *const df)
 static void NVS_init(void)
 {
     esp_err_t ret = nvs_flash_init() ;
-    if ( ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND ) {
+    if ( ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
       ESP_ERROR_CHECK(nvs_flash_erase()) ;
       ret = nvs_flash_init() ;
     }
@@ -160,16 +144,15 @@ static void udp_server_init(int *socket_descriptor, struct sockaddr *clientaddr)
     struct sockaddr_in serveraddr ;
     int rc ;
     int serveraddrlen = sizeof(serveraddr) ;
+    int flags ;
 
     /* get a socket descriptor */
     if( (*socket_descriptor = socket(AF_INET, SOCK_DGRAM, 0)) < 0 ) {
         perror("UDP server - socket() error") ;
         exit(-1) ;
     }
-    else {
-        printf("UDP server - socket() is OK\n") ;
-    }
-    printf("UDP server - try to bind...\n") ;
+    flags = fcntl(*socket_descriptor, F_GETFL, 0) ;
+    fcntl(*socket_descriptor, F_SETFL, flags | O_NONBLOCK) ;
 
     /* bind to address */
     memset(&serveraddr, 0x00, serveraddrlen) ;
@@ -183,9 +166,4 @@ static void udp_server_init(int *socket_descriptor, struct sockaddr *clientaddr)
         exit(-1) ;
     }
 
-    else {
-        printf("UDP server - bind() is OK\n") ;
-    }
-    printf("Using IP %s and port %d\n", inet_ntoa(serveraddr.sin_addr), SERVPORT) ;
-    printf("UDP server - Listening...\n") ;
 }

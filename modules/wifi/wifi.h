@@ -15,10 +15,12 @@
 #define DRACE_ESP_WIFI_CHANNEL   CONFIG_ESP_WIFI_CHANNEL
 #define DRACE_MAX_STA_CONN       CONFIG_ESP_MAX_STA_CONN
 
+enum WifiDataReceived {DATA_RECEIVED, NO_DATA} ;
+
 typedef const char* esp_event_base_t ;
 
 esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
-esp_err_t wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
+enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
 esp_err_t wifi_send(const dataFrame_t *const df) ;
 
 #endif // WIFI_H
