@@ -9,18 +9,20 @@
 
 # SPI:
 * `spi_init`
-    - OUTPUT: `esp_err_t`
-
-* `spi_receive`
-    - INPUT: `dataFrame_t*`
+    - INPUT: `spi_device_handle_t*`
     - OUTPUT: `esp_err_t`
 
 * `spi_send`
-    - INPUT: `spi_device_handle_t*, const dataFrame_t*`
+<<<<<<< Updated upstream
+    - INPUT: `dataFrame_t*`
+=======
+    - INPUT: `spi_device_handle_t*`, `const dataFrame_t*`
+>>>>>>> Stashed changes
     - OUTPUT: `esp_err_t`
 
 # UART:
 * `uart_init`
+    - INPUT: `void`
     - OUTPUT: `esp_err_t`
 
 * `uart_print_text`
@@ -33,10 +35,12 @@
 
 # WIFI:
 * Function `wifi_init`
+    - INPUT: `int*`, `struct sockaddr*`
     - OUTPUT: `esp_err_t`
 
 * Function `wifi_receive`
-    - OUTPUT: `esp_err_t`
+    - INPUT: `dataFrame_t* const`, `int*`, `struct sockaddr*`
+    - OUTPUT: `enum WifiDataReceived`
 
 * Function `wifi_send`
     - INPUT: left to be defined
