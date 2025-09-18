@@ -6,6 +6,7 @@ set(EXTRA_COMPONENT_DIRS
         "./modules/uart"
         "./modules/wifi"
         "./modules/utils"
+        "./modules/i2c"
         "./apps/${APP_NAME}")
 
 if(NOT DEFINED APP_NAME)
