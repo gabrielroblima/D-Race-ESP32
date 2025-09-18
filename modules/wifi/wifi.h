@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include "data_frame.h"
+#include "telemetry_frame.h"
 #include "esp_err.h"
 
 #define TAG "wifi station"
@@ -16,11 +17,12 @@
 #define DRACE_MAX_STA_CONN       CONFIG_ESP_MAX_STA_CONN
 
 enum WifiDataReceived {DATA_RECEIVED, NO_DATA} ;
+enum WifiDataSent {DATA_SENT, DATA_NOT_SENT} ;
 
 typedef const char* esp_event_base_t ;
 
 esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
 enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
-esp_err_t wifi_send(const dataFrame_t *const df) ;
+enum WifiDataSent wifi_send(const telemetryFrame_t *const telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr) ;
 
 #endif // WIFI_H

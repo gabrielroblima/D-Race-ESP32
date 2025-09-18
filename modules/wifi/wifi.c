@@ -48,9 +48,16 @@ enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor
     return NO_DATA ;
 }
 
-esp_err_t wifi_send(const dataFrame_t *const df)
+enum WifiDataSent wifi_send(const telemetryFrame_t *const telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)
 {
-    return ESP_OK ;
+    int rc ;
+    rc = sendto(*socket_descriptor, telemetry_frame, sizeof(*telemetry_frame), 0, (struct sockaddr *)clientaddr, sizeof(*clientaddr)) ;
+
+    if( rc < 0) {
+        return DATA_NOT_SENT ;
+    }
+
+    return DATA_SENT ;
 }
 
 static void NVS_init(void)
