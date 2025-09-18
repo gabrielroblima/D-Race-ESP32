@@ -2,7 +2,7 @@
 #define I2C_SLV_H
 
 #include "driver/i2c_slave.h"
-#include "accel_frame.h"
+#include "telemetry_frame.h"
 
 #define SCL_IO_NUM  9
 #define SDA_IO_NUM  8
@@ -10,7 +10,7 @@
 #define SEND_BUFFER 100
 #define RECV_BUFFER 100
 
-esp_err_t i2c_init(i2c_slave_dev_handle_t *slave_handle, accelData_t *accel_data) ;
+esp_err_t i2c_init(i2c_slave_dev_handle_t *slave_handle, telemetryFrame_t *rx) ;
 bool i2c_slave_receive_cb (i2c_slave_dev_handle_t i2c_slave, const i2c_slave_rx_done_event_data_t *evt_data, void *arg) ;
 
 #endif //I2C_SLV_H
