@@ -3,6 +3,6 @@
 
 #include <netinet/in.h>
 
-esp_err_t app_init(spi_device_handle_t *spi_handle, int *socket_descriptor, struct sockaddr *clientaddr) ;
+esp_err_t app_init(spi_device_handle_t *spi_handle, int *socket_descriptor, struct sockaddr *clientaddr, i2c_slave_dev_handle_t *i2c_slave_handle, I2CSlave_cb_params_t *params) ;
 
 #endif

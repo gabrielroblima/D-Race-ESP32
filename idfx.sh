@@ -64,14 +64,14 @@ case "$ACTION" in
             echo "Error: port required (-p <port>)"
             exit 1
         fi
-        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -p $PORT flash
+        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -DIDF_TARGET=esp32c3 -p $PORT flash
         ;;
     monitor)
         if [[ -z "$PORT" ]]; then
             echo "Error: port required (-p <port>)"
             exit 1
         fi
-        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -p $PORT monitor
+        $IDF_PY -B build_$APP_NAME -DAPP_NAME=$APP_NAME -DIDF_TARGET=esp32c3 -p $PORT monitor
         ;;
     clean)
         rm -rf ./build* 2> /dev/null
