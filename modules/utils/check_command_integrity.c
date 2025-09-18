@@ -1,6 +1,6 @@
 #include "check_command_integrity.h"
 
-#define FULL_15_BITS 32767
+#define FULL_15_BITS 32767U
 
 bool check_command_integrity(const dataFrame_t *command_frame)
 {
