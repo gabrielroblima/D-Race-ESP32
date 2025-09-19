@@ -23,6 +23,6 @@ typedef const char* esp_event_base_t ;
 
 esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
 enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
-enum WifiDataSent wifi_send(const telemetryFrame_t *const telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr) ;
+enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr) ;
 
 #endif // WIFI_H

@@ -8,7 +8,7 @@ void vTask_spi_send(void *pvParameters)
     dataFrame_t *p_frame = parameters -> frame ;
     SemaphoreHandle_t *p_command_mutex = parameters -> mutex ;
     for (;;) {
-	    xTaskNotifyWait(0, 0, NULL, portMAX_DELAY);
+	    xTaskNotifyWait(0, 0, NULL, portMAX_DELAY) ;
 	    xSemaphoreTake(*p_command_mutex, portMAX_DELAY) ;
 	    spi_send(p_spi_handle, p_frame) ;
 	    xSemaphoreGive(*p_command_mutex) ;

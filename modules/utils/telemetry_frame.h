@@ -1,6 +1,8 @@
 #ifndef TELEMETRY_FRAME_H
 #define TELEMETRY_FRAME_H
 
+#include <stdint.h>
+
 typedef struct telemetryFrame {
     uint16_t accel_x ;
     uint16_t accel_y ;

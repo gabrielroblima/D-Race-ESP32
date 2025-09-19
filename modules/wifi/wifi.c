@@ -48,7 +48,7 @@ enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor
     return NO_DATA ;
 }
 
-enum WifiDataSent wifi_send(const telemetryFrame_t *const telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)
+enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)
 {
     int rc ;
     rc = sendto(*socket_descriptor, telemetry_frame, sizeof(*telemetry_frame), 0, (struct sockaddr *)clientaddr, sizeof(*clientaddr)) ;

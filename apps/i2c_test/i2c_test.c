@@ -6,13 +6,15 @@
 void app_main(void)
 {  
     i2c_slave_dev_handle_t slave_handle ;
+    SemaphoreHandle_t p_telemetry_mutex;
+    I2CSlave_cb_params_t params {
+        
+    } ;
 
-    telemetryFrame_t rx = {0} ;
-
-    i2c_init(&slave_handle, &rx) ;
+    i2c_init(&slave_handle, &params) ;
 
     while (1) {
-        printf("RX{x: %u , y: %u, z: %u}\r\n", rx.accel_x, rx.accel_y, rx.accel_z) ;
+        printf("RX{x: %u , y: %u, z: %u}\r\n", params.telemetry_frame->accel_x, params.telemetry_frame->accel_y, params.telemetry_frame->accel_z) ;
         vTaskDelay(1) ;
     }
 }
