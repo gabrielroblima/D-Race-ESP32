@@ -6,8 +6,8 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
-#define SCL_IO_NUM  9
-#define SDA_IO_NUM  8
+#define SCL_IO_NUM  7
+#define SDA_IO_NUM  6
 #define SLV_ADDR    0x54
 #define SEND_BUFFER 100
 #define RECV_BUFFER 100
