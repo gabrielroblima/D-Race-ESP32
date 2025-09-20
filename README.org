@@ -2,7 +2,7 @@
 #+author: Italo
 
 * Description
-This repository aims to develop the ESP32 part of the D-RACE project, that is assuring the connection between the controller+PC and the car can.
+This repository aims to develop the ESP32 part of the D-RACE project, that is assuring the connection between the controller+PC and the car.
 This involves the following tasks:
 - Creating the Wi-Fi based wireless local network (WLAN);
 - Embedding an UDP server into the ESP32 so it can receive the controller commands;
@@ -11,8 +11,7 @@ This involves the following tasks:
 - Receiving the telemetry data from the STM32 using the I2C protocol;
 - Sending the data back to the computer.
 
-* Installation
-** Dependencies
+* Dependencies
 1. Git;
 2. Bash;
 3. A C compiler;
@@ -20,7 +19,7 @@ This involves the following tasks:
 5. idf.py (see [[[1]]] for Linux/MacOS and [[[2]]] for Windows);
 *Note* this project was entirely developed in Linux machines, Windows/MacOS users might face some sharp edges!
 
-** Steps
+* Installation
 1. First you need to ~git clone~ this repository locally by either SSH or HTML;
 2. The script *idfx.sh* was created to help with compilation/configuration;
    - It exposes the main compilation options of idf.py, for a more detailed explanation see [[[1]]].
@@ -28,18 +27,72 @@ This involves the following tasks:
 4. The functions that actually implement the features are organized in the *modules/* folder;
 5. It is also necessary to know the "label" of your ESP32 after it is connected to your PC, for us in Linux it normally was */dev/ttyUSB0*;
 6. An example of the *idfx.sh* script would be ~./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$~ where
-   - $APP_NAME$ is one of the folders contained in *apps/* provided that there is .c file with an ~app_main~ function inside;
-   - $ESP32_LABEL$ is the device name your PC gives to the connected ESP32;
-   - $COMMAND$ is one of the values (build|menuconfig|flash|monitor|clean);
-   - *Do not forget to import idf.py into your evironment you will not be able to compile* (see [[[1]]]);
-7. After running the previous command with the *build $COMMAND$*, you can *flash $COMMAND$* it to your ESP32 and run it into the ESP32 by using the *monitor $COMMAND$*;
+   - ~$APP_NAME$~ is one of the folders contained in *apps/* provided that there is .c file with an ~app_main~ function inside;
+   - ~$ESP32_LABEL$~ is the device name your PC gives to the connected ESP32;
+   - ~$COMMAND$~ is one of the values ~(build|menuconfig|flash|monitor|clean)~;
+   - /Do not forget to import idf.py into your environment, or else you will not be able to compile/ (see [[[1]]]);
+7. After running the previous command with the ~build~ command, you can ~flash~ it to your ESP32 and run it into the ESP32 by using the ~monitor~;
 
 * Usage
 - After running it as explained in the previous section, you should see the *myssid* network created by the ESP32;
-- You can change the Wi-Fi network name by using the *menuconfig $COMMAND$*.
-- After you *monitor $COMMAND$*, the ESP32 shows its IP, normally /192.168.4.1/;
-- The configured port in wifi.c is set to 3333;
+- You can change the Wi-Fi network name by using the ~menuconfig~;
+- After you ~monitor~, the ESP32 shows its IP, normally /192.168.4.1/;
+- The configured port in wifi.c is set to /3333/;
 - And like this you can send the controller commands and receive the telemetry from the ESP32 with an UDP client.
+
+* Wi-Fi
+Three functions compose the Wi-Fi API:
+** ~esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)~
+  Initializes and configures the Wi-Fi and UDP server, which is done in 4 steps:
+  1. ~NVS_init()~
+    Initialize the default non-volatile storage (NVS) partition.
+  2. ~wifi_init_phase()~
+    - Creates an LwIP core task and initialize LwIP-related work;
+    - Creates a system Event task and initialize an application event's callback function;
+    - Creates default network interface instance binding station or AP with TCP/IP stack;
+    - Creates the Wi-Fi driver task and initialize the Wi-Fi driver.
+  3. ~wifi_config_phase()~
+    - Configures the Wi-Fi mode as station or AP (WIFI_MODE_STA/WIFI_MODE_AP).
+  4. ~udp_server_init()~
+    - Configures socket and UDP server address.
+   For more information of the ESP32 Wi-Fi implementation see [[[4]]].
+   *Parameters:*
+  - ~int *socket_descriptor~
+      Pointer to receive the bounded socket;
+  - ~struct sockaddr *clientaddr~
+      Pointer to receive the client address;
+  *Return:*
+  - ~ESP_OK~
+      If the initialization occurs successfully.
+  - ~ESP_ERR_XXX~
+      If initialization fails, for more information(see [[[3]]]).
+
+** ~enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)~
+   Receives and formats the UDP data commands sent by the PC+controller.
+
+   Formatting is important since data is received as an array of bytes that later need to be transmitted as one 32 bits integer and 6 32 bits floats.
+   The received data is then formatted into the struct ~dataFrame_t~ and is afterwards sent to the STM32.
+
+   *Parameters:*
+   - ~dataFrame_t *const df~ Constant pointer to receive the formatted commands;
+   - ~int *socket_descriptor~ Bounded server socket.
+   - ~struct sockaddr *clientaddr~ Pointer to save client address.
+
+   *Return:*
+   - ~DATA_RECEIVED~ In case reception and formatting of data were successful.
+   - ~NO_DATA~ In formatting or data reception failed.
+
+** ~enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)~
+   Sends telemetry data back to the PC+controller.
+
+   *Parameters:*
+   - ~telemetryFrame_t *telemetry_frame~ Pointer with the telemetry data to be sent;
+   - ~const int* const socket_descriptor~ Server socket;
+   - ~struct sockaddr* const clientaddr~ Pointer to the client address.
+
+   *Return:*
+   - ~DATA_SENT~ In case UDP package is successfully sent;
+   - ~DATA_NOT_SENT~ In case of error.
 
 * Authors and acknowledgment
 I would like to thank each one of my comrades for their commitment to this project, it was really fun being able to get in contact with so many concepts and technologies.
@@ -48,8 +101,11 @@ If we were able to accomplish so much it was without a doubt because of their ta
 - Francisco Italo GUEDES CARVALHO;
 - Gabriel Roberto LIMA;
 - Alan LIMA DE MEDEIROS;
-- Louis Antoine Quentin GODEY.
+- Louis Antoine Quentin GODEY;
+- Adnan EL AYADI.
 
 * Resources
-- <<1>> idf.py for Linux/MacOS: https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/linux-macos-setup.html
-- <<2>> idf.py for Windows    : https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup.html
+- <<1>> [[https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/linux-macos-setup.html]]
+- <<2>> [[https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup.html]]
+- <<3>> [[https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_err.html]]
+- <<4>> [[https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi.html]]
