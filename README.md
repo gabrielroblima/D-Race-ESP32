@@ -1,93 +1,189 @@
-# D-Race-ESP32
+
+# Table of Contents
+
+1.  [Description](#org0fcfc06)
+2.  [Dependencies](#orgc93142e)
+3.  [Installation](#orgc716e36)
+4.  [Usage](#org5e3369e)
+5.  [Wi-Fi](#org3766f42)
+    1.  [`esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)`](#org2dc4892)
+    2.  [`enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)`](#org4d3eb1f)
+    3.  [`enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)`](#orgeac5f5b)
+6.  [Authors and acknowledgment](#org86c2850)
+7.  [Resources](#orge5484d6)
 
 
 
-## Getting started
+<a id="org0fcfc06"></a>
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+# Description
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+This repository aims to develop the ESP32  part of the D-RACE project, that is assuring the connection between the computer App and the car.
 
-## Add your files
+This involves the following tasks:
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+-   Creating the Wi-Fi based wireless local network (WLAN);
+-   Embedding an UDP server into the ESP32 so it can receive the controller commands;
+-   Ensuring the right data format for the communication with the STM32;
+-   Transmitting the commands to the STM32 using the SPI protocol;
+-   Receiving the telemetry data from the STM32 using the I2C protocol;
+-   Sending telemetry data back to the computer via Wi-Fi in UDP packets.
 
-```
-cd existing_repo
-git remote add origin https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git
-git branch -M master
-git push -uf origin master
-```
+This documentation refers to version 2.0 of our project and was made on the 21/09/25.
+The ESP32 version used was ESP32-C3 DevKitC 02, and the idf.py utility version was ESP-IDF v6.0-dev-2039-g2044fba6e7.
 
-## Integrate with your tools
 
-- [ ] [Set up project integrations](https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32/-/settings/integrations)
+<a id="orgc93142e"></a>
 
-## Collaborate with your team
+# Dependencies
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+1.  [![My Skills](https://skillicons.dev/icons?i=git)](https://skillicons.dev) Git;
+2.  [![My Skills](https://skillicons.dev/icons?i=bash)](https://skillicons.dev) Bash;
+3.  [![My Skills](https://skillicons.dev/icons?i=python)](https://skillicons.dev) Python;
+4.  [![My Skills](https://skillicons.dev/icons?i=c)](https://skillicons.dev) A C compiler;
+5.  [![My Skills](https://skillicons.dev/icons?i=emacs)](https://skillicons.dev) Emacs (optional);
+6.  idf.py (see [[1](#org8b203e6)] for Linux/MacOS and [[2](#orgfbf6970)] for Windows);
 
-## Test and Deploy
+**Note** this project was entirely developed in Linux machines, Windows/MacOS users might face some sharp edges!
 
-Use the built-in continuous integration in GitLab.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+<a id="orgc716e36"></a>
 
-***
+# Installation
 
-# Editing this README
+1.  First you need to `git clone` this repository locally by either SSH or HTML;
+    -   SSH: `git clone git@gitlab.ecole.ensicaen.fr:lima-de-medeiros/d-race-esp32.git`
+    -   HTML: `git clone https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git`
+2.  You also need to have *idf.py* installed (see [[1](#org8b203e6)], [[2](#orgfbf6970)]);
+3.  The script **idfx.sh** was created to help with compilation/configuration;
+    -   It exposes the main compilation options of idf.py, for a more detailed explanation see [[1](#org8b203e6)].
+    -   **Note 1:** At least on Linux, you need to give permission to the script to be executed by doing `chmod +x idfx.sh`;
+    -   **Note 2:** In this repository, there are many compilation targets, organized in the **apps/** directory;
+    -   **Note 3:** The functions that actually implement the features are organized in the **modules/** folder;
+    -   **Note 4:** It is also necessary to know the "label" of your ESP32 after it is connected to your PC, for us in Linux it normally was `/dev/ttyUSB0`;
+4.  An example of the `idfx.sh` script usage would be `./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$` where
+    -   `$APP_NAME$` is one of the folders contained in **apps/** provided that there is .c file with an `app_main` function inside;
+    -   `$ESP32_LABEL$` is the device name your PC gives to the connected ESP32;
+    -   `$COMMAND$` is one of the values `(build|menuconfig|flash|monitor|clean)`;
+    -   *Do not forget to import idf.py into your environment, or else you will not be able to compile* (see [[1](#org8b203e6)]);
+    -   If you are not still not sure how to use the script, just try `./idfx.py` and some examples will be given ;)
+5.  After running the previous command with the `build` command, you can `flash` it to your ESP32 and see it being run into the ESP32 by using the `monitor` option;
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
 
-## Suggestions for a good README
+<a id="org5e3369e"></a>
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# Usage
 
-## Name
-Choose a self-explaining name for your project.
+-   After running it as explained in the previous section, you should see the **myssid** network created by the ESP32;
+-   You can change the Wi-Fi network name by using the `menuconfig` in the *Wi-Fi configuration* menu;
+-   After you `monitor`, the ESP32 shows its IP, normally *192.168.4.1*;
+-   The configured port in wifi.c is set to *3333*;
+-   The ESP32 monitor shows some data when a new user connects;
+-   In case you run the main program, some confirmation messages will be shown after such as `wi-fi initialized`, `spi initializes`, etc;
+-   In case the program works successfully hopefully no watch dogs or reboots will happen ;);
+-   Finally, after connecting in the ESP32 network everything will be set to receive the controller commands and send the telemetry data.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+<a id="org3766f42"></a>
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+# Wi-Fi
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Three functions compose the Wi-Fi module:
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+<a id="org2dc4892"></a>
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## `esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)`
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+Initializes and configures the Wi-Fi and UDP server, which is done in 4 steps:
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1.  `NVS_init()`
+    Initialize the default non-volatile storage (NVS) partition.
+2.  `wifi_init_phase()`
+    -   Creates an LwIP core task and initialize LwIP-related work;
+    -   Creates a system Event task and initialize an application event's callback function;
+    -   Creates default network interface instance binding station or AP with TCP/IP stack;
+    -   Creates the Wi-Fi driver task and initialize the Wi-Fi driver.
+3.  `wifi_config_phase()`
+    -   Configures the Wi-Fi mode as station or AP (WIFI<sub>MODE</sub><sub>STA</sub>/WIFI<sub>MODE</sub><sub>AP</sub>).
+4.  `udp_server_init()`
+    
+    -   Configures socket and UDP server address.
+    
+    For more information of the ESP32 Wi-Fi implementation see [[4](#org38506dd)].
+    **Parameters:**
+5.  `int *socket_descriptor`
+    Pointer to receive the bounded socket;
+6.  `struct sockaddr *clientaddr`
+    Pointer to receive the client address;
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+**Return:**
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+-   `ESP_OK`
+    If the initialization occurs successfully.
+-   `ESP_ERR_XXX`
+    If initialization fails, for more information(see [[3](#orgc9b6d8d)]).
 
-## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+<a id="org4d3eb1f"></a>
+
+## `enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)`
+
+Receives and formats the UDP data commands sent by the App.
+
+Formatting is important since data is received as an array of bytes that later need to be transmitted as one 32 bits integer and 6 32 bits floats.
+The received data is then formatted into the struct `dataFrame_t` and is afterwards sent to the STM32.
+
+**Parameters:**
+
+-   `dataFrame_t *const df` Constant pointer to receive the formatted commands;
+-   `int *socket_descriptor` Bounded server socket.
+-   `struct sockaddr *clientaddr` Pointer to save client address.
+
+**Return:**
+
+-   `DATA_RECEIVED` In case reception and formatting of data were successful.
+-   `NO_DATA` In formatting or data reception failed.
+
+
+<a id="orgeac5f5b"></a>
+
+## `enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)`
+
+Sends telemetry data back to the App.
+
+**Parameters:**
+
+-   `telemetryFrame_t *telemetry_frame` Pointer with the telemetry data to be sent;
+-   `const int* const socket_descriptor` Server socket;
+-   `struct sockaddr* const clientaddr` Pointer to the client address.
+
+**Return:**
+
+-   `DATA_SENT` In case UDP package is successfully sent;
+-   `DATA_NOT_SENT` In case of error.
+
+
+<a id="org86c2850"></a>
+
+# Authors and acknowledgment
+
+I would like to thank each one of my comrades for their commitment to this project, it was really fun being able to get in contact with so many concepts and technologies.
+If we were able to accomplish so much it was without a doubt because of their talents.
+
+-   Francisco Italo GUEDES CARVALHO;
+-   Gabriel Roberto LIMA;
+-   Alan LIMA DE MEDEIROS;
+-   Louis Antoine Quentin GODEY;
+-   Adnan EL AYADI.
+
+
+<a id="orge5484d6"></a>
+
+# Resources
+
+-   <a id="org8b203e6"></a> <https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/linux-macos-setup.html>
+-   <a id="orgfbf6970"></a> <https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup.html>
+-   <a id="orgc9b6d8d"></a> <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_err.html>
+-   <a id="org38506dd"></a> <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi.html>
+

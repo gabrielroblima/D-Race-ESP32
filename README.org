@@ -1,47 +1,61 @@
 #+title: D-RACE-ESP32
 #+author: Italo
+#+date: 21/09/25
 
 * Description
-This repository aims to develop the ESP32 part of the D-RACE project, that is assuring the connection between the controller+PC and the car.
+This repository aims to develop the ESP32  part of the D-RACE project, that is assuring the connection between the computer App and the car.
+
 This involves the following tasks:
 - Creating the Wi-Fi based wireless local network (WLAN);
 - Embedding an UDP server into the ESP32 so it can receive the controller commands;
 - Ensuring the right data format for the communication with the STM32;
 - Transmitting the commands to the STM32 using the SPI protocol;
 - Receiving the telemetry data from the STM32 using the I2C protocol;
-- Sending the data back to the computer.
+- Sending telemetry data back to the computer via Wi-Fi in UDP packets.
+
+This documentation refers to version 2.0 of our project and was made on the 21/09/25.
+The ESP32 version used was ESP32-C3 DevKitC 02, and the idf.py utility version was ESP-IDF v6.0-dev-2039-g2044fba6e7.
 
 * Dependencies
 1. Git;
 2. Bash;
-3. A C compiler;
-4. Emacs (optional);
-5. idf.py (see [[[1]]] for Linux/MacOS and [[[2]]] for Windows);
+3. Python;
+4. A C compiler;
+5. Emacs (optional);
+6. idf.py (see [[[1]]] for Linux/MacOS and [[[2]]] for Windows);
 *Note* this project was entirely developed in Linux machines, Windows/MacOS users might face some sharp edges!
 
 * Installation
 1. First you need to ~git clone~ this repository locally by either SSH or HTML;
-2. The script *idfx.sh* was created to help with compilation/configuration;
+   - SSH: ~git clone git@gitlab.ecole.ensicaen.fr:lima-de-medeiros/d-race-esp32.git~
+   - HTML: ~git clone https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git~
+2. You also need to have /idf.py/ installed (see [[[1]]], [[[2]]]);
+3. The script *idfx.sh* was created to help with compilation/configuration;
    - It exposes the main compilation options of idf.py, for a more detailed explanation see [[[1]]].
-3. In this repository, there are many compilation targets, organized in the *apps/* directory;
-4. The functions that actually implement the features are organized in the *modules/* folder;
-5. It is also necessary to know the "label" of your ESP32 after it is connected to your PC, for us in Linux it normally was */dev/ttyUSB0*;
-6. An example of the *idfx.sh* script would be ~./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$~ where
+   - *Note 1:* At least on Linux, you need to give permission to the script to be executed by doing ~chmod +x idfx.sh~;
+   - *Note 2:* In this repository, there are many compilation targets, organized in the *apps/* directory;
+   - *Note 3:* The functions that actually implement the features are organized in the *modules/* folder;
+   - *Note 4:* It is also necessary to know the "label" of your ESP32 after it is connected to your PC, for us in Linux it normally was ~/dev/ttyUSB0~;
+4. An example of the ~idfx.sh~ script usage would be ~./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$~ where
    - ~$APP_NAME$~ is one of the folders contained in *apps/* provided that there is .c file with an ~app_main~ function inside;
    - ~$ESP32_LABEL$~ is the device name your PC gives to the connected ESP32;
    - ~$COMMAND$~ is one of the values ~(build|menuconfig|flash|monitor|clean)~;
    - /Do not forget to import idf.py into your environment, or else you will not be able to compile/ (see [[[1]]]);
-7. After running the previous command with the ~build~ command, you can ~flash~ it to your ESP32 and run it into the ESP32 by using the ~monitor~;
+   - If you are not still not sure how to use the script, just try ~./idfx.py~ and some examples will be given ;)
+5. After running the previous command with the ~build~ command, you can ~flash~ it to your ESP32 and see it being run into the ESP32 by using the ~monitor~ option;
 
 * Usage
 - After running it as explained in the previous section, you should see the *myssid* network created by the ESP32;
-- You can change the Wi-Fi network name by using the ~menuconfig~;
+- You can change the Wi-Fi network name by using the ~menuconfig~ in the /Wi-Fi configuration/ menu;
 - After you ~monitor~, the ESP32 shows its IP, normally /192.168.4.1/;
 - The configured port in wifi.c is set to /3333/;
-- And like this you can send the controller commands and receive the telemetry from the ESP32 with an UDP client.
+- The ESP32 monitor shows some data when a new user connects;
+- In case you run the main program, some confirmation messages will be shown after such as =wi-fi initialized=, =spi initializes=, etc;
+- In case the program works successfully hopefully no watch dogs or reboots will happen ;);
+- Finally, after connecting in the ESP32 network everything will be set to receive the controller commands and send the telemetry data.
 
 * Wi-Fi
-Three functions compose the Wi-Fi API:
+Three functions compose the Wi-Fi module:
 ** ~esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)~
   Initializes and configures the Wi-Fi and UDP server, which is done in 4 steps:
   1. ~NVS_init()~
@@ -68,7 +82,7 @@ Three functions compose the Wi-Fi API:
       If initialization fails, for more information(see [[[3]]]).
 
 ** ~enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)~
-   Receives and formats the UDP data commands sent by the PC+controller.
+   Receives and formats the UDP data commands sent by the App.
 
    Formatting is important since data is received as an array of bytes that later need to be transmitted as one 32 bits integer and 6 32 bits floats.
    The received data is then formatted into the struct ~dataFrame_t~ and is afterwards sent to the STM32.
@@ -83,7 +97,7 @@ Three functions compose the Wi-Fi API:
    - ~NO_DATA~ In formatting or data reception failed.
 
 ** ~enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)~
-   Sends telemetry data back to the PC+controller.
+   Sends telemetry data back to the App.
 
    *Parameters:*
    - ~telemetryFrame_t *telemetry_frame~ Pointer with the telemetry data to be sent;
