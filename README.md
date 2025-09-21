@@ -6,179 +6,321 @@
 3.  [Installation](#orgc716e36)
 4.  [Usage](#org5e3369e)
 5.  [Wi-Fi](#org3766f42)
-    1.  [`esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)`](#org2dc4892)
-    2.  [`enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)`](#org4d3eb1f)
-    3.  [`enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)`](#orgeac5f5b)
 6.  [Authors and acknowledgment](#org86c2850)
 7.  [Resources](#orge5484d6)
 
-
-
-<a id="org0fcfc06"></a>
-
 # Description
 
-This repository aims to develop the ESP32  part of the D-RACE project, that is assuring the connection between the computer App and the car.
+**Updated: 21/09/2025**
+
+**Version: 1.0**
+
+This repository is dedicated to the development of the ESP32 part of the D-Race project, which is responsible for ensuring the connection between the computer application and the car.
 
 This involves the following tasks:
 
--   Creating the Wi-Fi based wireless local network (WLAN);
--   Embedding an UDP server into the ESP32 so it can receive the controller commands;
--   Ensuring the right data format for the communication with the STM32;
--   Transmitting the commands to the STM32 using the SPI protocol;
--   Receiving the telemetry data from the STM32 using the I2C protocol;
--   Sending telemetry data back to the computer via Wi-Fi in UDP packets.
+- Creating a Wi-Fi–based Wireless Local Area Network (WLAN)  
+- Embedding a UDP server into the ESP32 to receive controller commands 
 
-This documentation refers to version 2.0 of our project and was made on the 21/09/25.
-The ESP32 version used was ESP32-C3 DevKitC 02, and the idf.py utility version was ESP-IDF v6.0-dev-2039-g2044fba6e7.
+- Ensuring the correct data format for communication with the STM32  
+- Transmitting commands to the STM32 using the SPI protocol  
+- Receiving telemetry data from the STM32 via the I²C protocol  
+- Sending telemetry data back to the computer over Wi-Fi in UDP packets
 
+The ESP32 board used was the **ESP32-C3 DevKitC-02**, and the ESP-IDF utility `idf.py` was run with **ESP-IDF v6.0-dev-2039-g2044fba6e7**.
 
-<a id="orgc93142e"></a>
+# Authors
+
+This project exists thanks to the dedication of the team members listed below. All that was accomplished is without a doubt the result of their talent and commitment.
+
+![Team Photo](./doc/Group.png)
 
 # Dependencies
 
-1.  [![My Skills](https://skillicons.dev/icons?i=git)](https://skillicons.dev) Git;
-2.  [![My Skills](https://skillicons.dev/icons?i=bash)](https://skillicons.dev) Bash;
-3.  [![My Skills](https://skillicons.dev/icons?i=python)](https://skillicons.dev) Python;
-4.  [![My Skills](https://skillicons.dev/icons?i=c)](https://skillicons.dev) A C compiler;
-5.  [![My Skills](https://skillicons.dev/icons?i=emacs)](https://skillicons.dev) Emacs (optional);
-6.  idf.py (see [[1](#org8b203e6)] for Linux/MacOS and [[2](#orgfbf6970)] for Windows);
+[![My Skills](https://skillicons.dev/icons?i=git)](https://skillicons.dev)
+[![My Skills](https://skillicons.dev/icons?i=bash)](https://skillicons.dev)
+[![My Skills](https://skillicons.dev/icons?i=python)](https://skillicons.dev)
+[![My Skills](https://skillicons.dev/icons?i=c)](https://skillicons.dev)
 
-**Note** this project was entirely developed in Linux machines, Windows/MacOS users might face some sharp edges!
+> **Note 1:** The ESP-IDF is also required (see [[1](#org8b203e6)] for Linux/MacOS and [[2](#orgfbf6970)] for Windows).
 
-
-<a id="orgc716e36"></a>
+> **Note 2:** This project was developed entirely on Linux machines. Windows and MacOS users may encounter some limitations or compatibility issues.
 
 # Installation
 
-1.  First you need to `git clone` this repository locally by either SSH or HTML;
-    -   SSH: `git clone git@gitlab.ecole.ensicaen.fr:lima-de-medeiros/d-race-esp32.git`
-    -   HTML: `git clone https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git`
-2.  You also need to have *idf.py* installed (see [[1](#org8b203e6)], [[2](#orgfbf6970)]);
-3.  The script **idfx.sh** was created to help with compilation/configuration;
-    -   It exposes the main compilation options of idf.py, for a more detailed explanation see [[1](#org8b203e6)].
-    -   **Note 1:** At least on Linux, you need to give permission to the script to be executed by doing `chmod +x idfx.sh`;
-    -   **Note 2:** In this repository, there are many compilation targets, organized in the **apps/** directory;
-    -   **Note 3:** The functions that actually implement the features are organized in the **modules/** folder;
-    -   **Note 4:** It is also necessary to know the "label" of your ESP32 after it is connected to your PC, for us in Linux it normally was `/dev/ttyUSB0`;
-4.  An example of the `idfx.sh` script usage would be `./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$` where
-    -   `$APP_NAME$` is one of the folders contained in **apps/** provided that there is .c file with an `app_main` function inside;
-    -   `$ESP32_LABEL$` is the device name your PC gives to the connected ESP32;
-    -   `$COMMAND$` is one of the values `(build|menuconfig|flash|monitor|clean)`;
-    -   *Do not forget to import idf.py into your environment, or else you will not be able to compile* (see [[1](#org8b203e6)]);
-    -   If you are not still not sure how to use the script, just try `./idfx.py` and some examples will be given ;)
-5.  After running the previous command with the `build` command, you can `flash` it to your ESP32 and see it being run into the ESP32 by using the `monitor` option;
+1.  First, clone this repository locally using either SSH or HTTPS:
+    
+    SSH: 
+    ``` bash
+    git clone git@gitlab.ecole.ensicaen.fr:lima-de-medeiros/d-race-esp32.git
+    ```
+    HTML: 
+    ``` bash
+    git clone https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git
+    ```
 
+2.  You also need to have *idf.py* installed (see [[1](#org8b203e6)], [[2](#orgfbf6970)]).
 
-<a id="org5e3369e"></a>
+> **Note 1:** The script **idfx.sh** was created to simplify compilation and configuration. It exposes the main compilation options of *idf.py*. For more details, see [[1](#org8b203e6)]. On Linux, you must first give the script execution permission with `chmod +x idfx.sh`.
+
+> **Note 2:** This repository contains multiple compilation targets, organized in the **apps/** directory. The functions that implement the actual features are organized in the **modules/** directory. It is also necessary to know the device label of your ESP32 once connected to the PC (on Linux, it is usually `/dev/ttyUSB0`).
+
+3. An example usage of the `idfx.sh` script is:  
+
+   ``` Bash
+   ./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$
+   ```
+
+   where:  
+    - **`$APP_NAME$`** - one of the folders inside **apps/** containing a `.c` file with an `app_main` function;  
+    - **`$ESP32_LABEL$`** - the device name assigned by your PC to the connected ESP32;  
+    - **`$COMMAND$`** - one of the following: `(build | menuconfig | flash | monitor | clean)`;  
+    > **Note 3:** Do not forget to import `idf.py` into your environment, or compilation will fail (see [[1](#org8b203e6)]). If you are still unsure how to use the script, simply run `./idfx.sh` and usage examples will be displayed.
+
+4.  After running the previous command with `build`, you can `flash` the firmware to your ESP32 and then use the `monitor` option to see it running on the device.
 
 # Usage
 
--   After running it as explained in the previous section, you should see the **myssid** network created by the ESP32;
--   You can change the Wi-Fi network name by using the `menuconfig` in the *Wi-Fi configuration* menu;
--   After you `monitor`, the ESP32 shows its IP, normally *192.168.4.1*;
--   The configured port in wifi.c is set to *3333*;
--   The ESP32 monitor shows some data when a new user connects;
--   In case you run the main program, some confirmation messages will be shown after such as `wi-fi initialized`, `spi initializes`, etc;
--   In case the program works successfully hopefully no watch dogs or reboots will happen ;);
--   Finally, after connecting in the ESP32 network everything will be set to receive the controller commands and send the telemetry data.
+- After running the project as explained in the previous section, you should see the **myssid** network created by the ESP32. The Wi-Fi network name can be changed via `menuconfig` under the *Wi-Fi configuration* menu.  
+- Once you start the `monitor`, the ESP32 will display its IP address (by default: *192.168.4.1*). The ESP32 monitor outputs status messages whenever a new user connects.  
+- When running the main program, confirmation messages will appear, such as `wi-fi initialized`, `spi initialized`, etc. If everything is working correctly, no watchdog resets or unexpected reboots should occur. 😉  
+- Finally, after connecting to the ESP32 network, the system will be ready to receive controller commands and send telemetry data.
 
+# General Architecture
 
-<a id="org3766f42"></a>
+![General Architecture](./doc/General_ESP32.png)
 
-# Wi-Fi
+# Hardware Description
 
-Three functions compose the Wi-Fi module:
+This project uses the `ESP32-C3 DevKitC 02`. The pins used in this project are shown in the figure below.
 
+![ESP32 Hardware Description](./doc/HD.png)
 
-<a id="org2dc4892"></a>
+Right below, you will find some details about the interfaces in use.
 
-## `esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)`
+**`UART:`**
+- Baud Rate: **115200**  
+- Hardware Controller: **controller 0**
 
-Initializes and configures the Wi-Fi and UDP server, which is done in 4 steps:
+**`SPI:`**
+- Clock: **20 MHz**  
+- Duty Cycle: **50%**  
+- Mode: **0**  
 
-1.  `NVS_init()`
-    Initialize the default non-volatile storage (NVS) partition.
-2.  `wifi_init_phase()`
-    -   Creates an LwIP core task and initialize LwIP-related work;
-    -   Creates a system Event task and initialize an application event's callback function;
-    -   Creates default network interface instance binding station or AP with TCP/IP stack;
-    -   Creates the Wi-Fi driver task and initialize the Wi-Fi driver.
-3.  `wifi_config_phase()`
-    -   Configures the Wi-Fi mode as station or AP (WIFI<sub>MODE</sub><sub>STA</sub>/WIFI<sub>MODE</sub><sub>AP</sub>).
-4.  `udp_server_init()`
-    
-    -   Configures socket and UDP server address.
-    
-    For more information of the ESP32 Wi-Fi implementation see [[4](#org38506dd)].
-    **Parameters:**
-5.  `int *socket_descriptor`
-    Pointer to receive the bounded socket;
-6.  `struct sockaddr *clientaddr`
-    Pointer to receive the client address;
+> **Note 1:** In SPI mode 0, the clock line remains low when idle, and data is sampled on the rising edge.
 
-**Return:**
+> **Note 2:** Pins 0, 1, 2 and 3 are not the default SPI pins. They were reassigned due to the custom board developed at ENSICAEN that integrates the STM32 and the ESP32.
 
--   `ESP_OK`
-    If the initialization occurs successfully.
--   `ESP_ERR_XXX`
-    If initialization fails, for more information(see [[3](#orgc9b6d8d)]).
+**`I²C:`**
+- Slave Address: **0x54**  
+- Hardware Controller: **controller 0**  
+- Clock Source: **default clock source**
 
+> **Note 3:** Pins 6 and 7 are not the default I²C pins. They were reassigned due to the custom board developed at ENSICAEN that integrates the STM32 and the ESP32.
 
-<a id="org4d3eb1f"></a>
+**`Wi-Fi:`**
+- UDP Port: **3333**
+-
 
-## `enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)`
+# Software Architecture
 
-Receives and formats the UDP data commands sent by the App.
+## UART
 
-Formatting is important since data is received as an array of bytes that later need to be transmitted as one 32 bits integer and 6 32 bits floats.
-The received data is then formatted into the struct `dataFrame_t` and is afterwards sent to the STM32.
+## I²C Module
+
+The I²C Slave module is responsible for receiving telemetry data sent via I²C from the STM32 board. This data is stored in a structure with the following format:
+
+``` C
+typedef struct telemetryFrame {
+    uint16_t accel_x ;
+    uint16_t accel_y ;
+    uint16_t accel_z ;
+} telemetryFrame_t ;
+```
+
+> **Note 1:** This struct is flexible and can be adapted to your needs. If you add new sensors, you can easily extend the struct with new attributes. Keep in mind that you will also need to update the callback function (`i2c_slave_receive_cb`) to match the new data format.
+
+This module provides two main functions. The first one, `i2c_init`, configures the I²C bus by setting the pins, the slave address, and the buffer size. It also creates the I²C slave instance and registers the callback functions (e.g., on receive, on send). The macros used to configure the I²C module are defined in `i2c_slv.h`.
+
+> **Note 2:** The use of callback functions was not an arbitrary choice. Unfortunately, the ESP-IDF version used in this project only provides an interrupt-driven I²C implementation.
+
+``` C
+esp_err_t i2c_init(i2c_slave_dev_handle_t *slave_handle, I2CSlave_cb_params_t *params)
+```
 
 **Parameters:**
 
--   `dataFrame_t *const df` Constant pointer to receive the formatted commands;
--   `int *socket_descriptor` Bounded server socket.
--   `struct sockaddr *clientaddr` Pointer to save client address.
+- **`slave_handle`** (`i2c_slave_dev_handle_t`): I²C slave device handle created by `i2c_new_slave_device`.
+
+- **`params`** (`I2CSlave_cb_params_t`): Custom struct containing the following attributes:  
+  - **`telemetry_frame`** (`telemetryFrame_t *`): Pointer to the structure that stores the incoming data from the STM32.  
+  - **`mutex`** (`SemaphoreHandle_t *`): Pointer to a mutex used to protect the data structure while it is being updated.  
+  - **`task_handle`** (`TaskHandle_t *`): Pointer to a task handle used to notify the Wi-Fi send task that new data is available.
 
 **Return:**
 
--   `DATA_RECEIVED` In case reception and formatting of data were successful.
--   `NO_DATA` In formatting or data reception failed.
+- **`ESP_OK`** – Returned if the initialization completes successfully. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
 
+The second function, `i2c_slave_receive_cb`, is a callback that is triggered whenever the I²C master sends new data.
 
-<a id="orgeac5f5b"></a>
+``` C
+bool i2c_slave_receive_cb (i2c_slave_dev_handle_t i2c_slave, const i2c_slave_rx_done_event_data_t *evt_data, void *arg)
+```
 
-## `enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)`
+**Parameters:**
+
+- **`i2c_slave`** (`i2c_slave_dev_handle_t`): Handle to the I²C slave device.
+
+- **`evt_data`** (`const i2c_slave_rx_done_event_data_t *`): Structure containing the received data from the I²C bus.
+
+- **`arg`** (`void *`): User data pointer. In this project, it is used to pass the `params` structure.
+
+**Return:**
+
+- **`true`** – Indicates that the reception has completed.
+
+> **Note 3:** While debugging, avoid using `printf` (or other logging functions) inside the `i2c_slave_receive_cb` callback. This may cause runtime errors and force the ESP32 to reboot. To debug safely, use the `i2c_test.c` application (`./apps/i2c_test/`). It can be tested with another ESP32 or with an STM32 configured as an I²C master. With an oscilloscope, you can verify whether the clock signal is being generated correctly. However, remember to **remove the oscilloscope probes after testing**, as they may cause interference in the circuit.
+
+> **Note 4:** In the main application, there is no dedicated task for I²C, since it operates through interrupts. However, this module is closely tied to the Wi-Fi send task, as they share resources such as the mutex and the telemetry data pointer.
+
+For more information about I²C, please, refer to [Inter-Integrated Circuit (I2C)](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/peripherals/i2c.html).
+
+## SPI Module
+
+The data received from a computer or smartphone application is forwarded to the STM32 by the SPI master module. The data is wrapped in the following format:
+
+``` C
+typedef struct dataFrame {
+    uint32_t buttons ;
+    float left_joystick_x_axis ;
+    float left_joystick_y_axis ;
+    float right_joystick_x_axis ;
+    float right_joystick_y_axis ;
+    float LT ;
+    float RT ;
+} dataFrame_t ;
+```
+
+The SPI module provides two functions: `spi_init(...)` and `spi_send(...)`:
+- The `spi_init(...)` function is used to configure the pins, frequency, and other settings. All configuration macros for the SPI module are defined in `spi.h`.
+- The `spi_send(...)` function is responsible for performing the data transmission.
+
+The descriptions of these functions are provided below.
+
+``` C
+esp_err_t spi_init(spi_device_handle_t *handle)
+```
+
+**Parameters:**
+
+- **`handle`** (`spi_device_handle_t *`): Pointer to the SPI device handle.
+
+**Return:**
+
+- **`ESP_OK`**: Returned if the initialization completes successfully. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
+
+``` C
+esp_err_t spi_send(spi_device_handle_t *handle, const dataFrame_t *frame)
+```
+
+**Parameters:**
+
+- **`handle`** (`spi_device_handle_t *`): Pointer to the SPI device handle.
+
+- **`frame`** (`dataFrame_t *`): Pointer to the data frame to be transmitted.
+
+**Return:**
+
+- **`ESP_OK`** – Returned when the transmission completes successfully. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
+
+> **Note 1:** To test this module, you can use `spi_test.c` (`./apps/spi_test`) and perform a loopback on the ESP32 by connecting the MISO and MOSI pins. If the loopback works but issues persist, try testing with another ESP32 or an STM32. Make sure to verify that the clock signal is being generated on the `SCLK` pin and that the `CS` signal toggles during transmission. After validating these signals, remember to **remove the oscilloscope probes** from the circuit, as they may cause interference.
+
+> **Note 2:** Although the general diagram shows SPI being used only to send data to the STM32, the SPI protocol is full-duplex, meaning it can receive data while transmitting. A possible improvement would be to add a pointer to a structure to store the data received from the STM32.
+
+The SPI module runs a task with priority 1 that is closely tied to the Wi-Fi receive task. Since both tasks access the same buffer, a mutex and a task notification are required to coordinate their interaction.
+
+For more details about SPI communication on the ESP32, refer to the [SPI Master Driver documentation](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/peripherals/spi_master.html).
+
+## Wi-Fi Module
+
+The Wi-Fi module is composed of three functions:
+
+``` C
+esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr)
+```
+
+Initializes and configures the Wi-Fi and UDP server in four steps:
+
+1. **`NVS_init()`**  
+   Initializes the default Non-Volatile Storage (NVS) partition.  
+
+2. **`wifi_init_phase()`**  
+   - Creates the LwIP core task and initializes LwIP-related components.
+   - Creates the system Event task and sets up the application event callback function.  
+   - Creates the default network interface instance (station or AP) bound to the TCP/IP stack.  
+   - Creates the Wi-Fi driver task and initializes the Wi-Fi driver.  
+
+3. **`wifi_config_phase()`**  
+   - Configures the Wi-Fi mode as Station or Access Point (WIFI<sub>MODE</sub><sub>STA</sub>/WIFI<sub>MODE</sub><sub>AP</sub>).
+
+4. **`udp_server_init()`**  
+   - Configures the socket and the UDP server address. 
+
+For more information about the ESP32 Wi-Fi implementation, see [[4](#org38506dd)].
+
+**Parameters:**
+
+- **`socket_descriptor`** (`int *`): Pointer to receive the bounded socket.
+
+- **`clientaddr`** (`struct sockaddr *`): Pointer to receive the client address.
+
+**Return:**
+
+-   **`ESP_OK`**: If the initialization occurs successfully.
+-   **`ESP_ERR_XXX`**: If initialization fails, for more information(see [[3](#orgc9b6d8d)]).
+
+``` C
+enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)
+```
+
+Receives and formats the UDP command data sent by the application. Since the data is received as a byte array, it must be converted into the proper types: one 32-bit integer and six 32-bit floats. The formatted data is then stored in the `dataFrame_t` structure and forwarded to the STM32.
+
+**Parameters:**
+
+- **`df`** (`dataFrame_t *const`): Constant pointer to receive the formatted commands.
+- **`socket_descriptor`** (`int *`): Bounded server socket.
+- **`clientaddr`** (`struct sockaddr *`): Pointer to save client address.
+
+**Return:**
+
+- **`DATA_RECEIVED`**: Returned when data reception and formatting succeed.  
+- **`NO_DATA`**: Returned when data reception or formatting fails.
+
+``` C
+enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)
+```
 
 Sends telemetry data back to the App.
 
 **Parameters:**
 
--   `telemetryFrame_t *telemetry_frame` Pointer with the telemetry data to be sent;
--   `const int* const socket_descriptor` Server socket;
--   `struct sockaddr* const clientaddr` Pointer to the client address.
+- **`telemetry_frame`** (`telemetryFrame_t *`): Pointer with the telemetry data to be sent.
+- **`socket_descriptor`** (`const int* const`): Server socket.
+- **`clientaddr`** (`struct sockaddr* const`): Pointer to the client address.
 
 **Return:**
 
--   `DATA_SENT` In case UDP package is successfully sent;
--   `DATA_NOT_SENT` In case of error.
+- **`DATA_SENT`**: In case UDP package is successfully sent.
+- **`DATA_NOT_SENT`**: In case of error.
 
+# Bugs
+Soon...
 
-<a id="org86c2850"></a>
-
-# Authors and acknowledgment
-
-I would like to thank each one of my comrades for their commitment to this project, it was really fun being able to get in contact with so many concepts and technologies.
-If we were able to accomplish so much it was without a doubt because of their talents.
-
--   Francisco Italo GUEDES CARVALHO;
--   Gabriel Roberto LIMA;
--   Alan LIMA DE MEDEIROS;
--   Louis Antoine Quentin GODEY;
--   Adnan EL AYADI.
-
-
-<a id="orge5484d6"></a>
+# Possible Improvements
+- Rename the function `spi_send()` and add a pointer parameter to receive data.
+- Add stack and heap overflow hook functions.  
+- Improve the I²C callback function to include error checks and return different values instead of always returning `true`.
+- Simplify the logic inside the I²C callback function (interrupt handler).
 
 # Resources
 
