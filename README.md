@@ -181,9 +181,10 @@ Right below, you will find some details about the interfaces in use.
 This section outlines the FreeRTOS configuration changes for an ESP32-C3 project using ESP-IDF v6.0.0. The project involves WiFi communication with an STM32 via SPI and I2C. The goal is to ensure system stability and responsiveness while preventing unintended watchdog triggers.
 
 ---
-The FreeRTOS architecture is desgined so that
 
 ![SA](./doc/rtos%20diagram.drawio.svg)
+
+> **Note 1:** The choice has been made to have a local buffer in the `vTask_wifi_send_telemetry_frame` in order to keep a constant sending rate, even if no new data has been received from the sensors. This choice is debatable and may be adapted in the future depending on the system.
 
 ## Challenges
 - **Idle Task**: FreeRTOS enters the idle task when no tasks are ready to run. Prolonged idle periods can trigger the watchdog, causing system resets.
@@ -273,7 +274,7 @@ For more information about I²C, please, refer to [Inter-Integrated Circuit (I2C
 The data received from a computer or smartphone application is forwarded to the STM32 by the SPI master module. The data is wrapped in the following format:
 
 ``` C
-typedef struct dataFrame {
+typedef struct commandFrame {
     uint32_t buttons ;
     float left_joystick_x_axis ;
     float left_joystick_y_axis ;
@@ -281,12 +282,12 @@ typedef struct dataFrame {
     float right_joystick_y_axis ;
     float LT ;
     float RT ;
-} dataFrame_t ;
+} commandFrame_t ;
 ```
 
-The SPI module provides two functions: `spi_init(...)` and `spi_send(...)`:
+The SPI module provides two functions: `spi_init(...)` and `spi_send_command_frame(...)`:
 - The `spi_init(...)` function is used to configure the pins, frequency, and other settings. All configuration macros for the SPI module are defined in `spi.h`.
-- The `spi_send(...)` function is responsible for performing the data transmission.
+- The `spi_send_command_frame(...)` function is responsible for performing the data transmission.
 
 The descriptions of these functions are provided below.
 
@@ -303,14 +304,14 @@ esp_err_t spi_init(spi_device_handle_t *handle)
 - **`ESP_OK`**: Returned if the initialization completes successfully. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
 
 ``` C
-esp_err_t spi_send(spi_device_handle_t *handle, const dataFrame_t *frame)
+esp_err_t spi_send_command_frame(spi_device_handle_t *handle, const commandFrame_t *frame)
 ```
 
 **Parameters:**
 
 - **`handle`** (`spi_device_handle_t *`): Pointer to the SPI device handle.
 
-- **`frame`** (`dataFrame_t *`): Pointer to the data frame to be transmitted.
+- **`frame`** (`commandFrame_t *`): Pointer to the data frame to be transmitted.
 
 **Return:**
 
@@ -426,15 +427,15 @@ For more information about the ESP32 Wi-Fi implementation, see [[4](#org38506dd)
 -   **`ESP_ERR_XXX`**: If initialization fails, for more information(see [[3](#orgc9b6d8d)]).
 
 ``` C
-enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr)
+enum WifiDataReceived wifi_receive_command_frame(commandFrame_t *command_frame, const int *socket_descriptor, struct sockaddr *clientaddr)
 ```
 
-Receives and formats the UDP command data sent by the application. Since the data is received as a byte array, it must be converted into the proper types: one 32-bit integer and six 32-bit floats. The formatted data is then stored in the `dataFrame_t` structure and forwarded to the STM32.
+Receives and formats the UDP command data sent by the application. Since the data is received as a byte array, it must be converted into the proper types: one 32-bit integer and six 32-bit floats. The formatted data is then stored in the `commandFrame_t` structure and forwarded to the STM32.
 
 **Parameters:**
 
-- **`df`** (`dataFrame_t *const`): Constant pointer to receive the formatted commands.
-- **`socket_descriptor`** (`int *`): Bounded server socket.
+- **`command_frame`** (`commandFrame_t *`): Constant pointer to receive the formatted commands.
+- **`socket_descriptor`** (`const int *`): Bounded server socket.
 - **`clientaddr`** (`struct sockaddr *`): Pointer to save client address.
 
 **Return:**
@@ -443,7 +444,7 @@ Receives and formats the UDP command data sent by the application. Since the dat
 - **`NO_DATA`**: Returned when data reception or formatting fails.
 
 ``` C
-enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr)
+enum WifiDataSent wifi_send_telemetry_frame(const telemetryFrame_t *telemetry_frame, const int *socket_descriptor, struct sockaddr *clientaddr)
 ```
 
 Sends telemetry data back to the App.
@@ -451,8 +452,8 @@ Sends telemetry data back to the App.
 **Parameters:**
 
 - **`telemetry_frame`** (`telemetryFrame_t *`): Pointer with the telemetry data to be sent.
-- **`socket_descriptor`** (`const int* const`): Server socket.
-- **`clientaddr`** (`struct sockaddr* const`): Pointer to the client address.
+- **`socket_descriptor`** (`const int *`): Server socket.
+- **`clientaddr`** (`struct sockaddr *`): Pointer to the client address.
 
 **Return:**
 
@@ -461,7 +462,7 @@ Sends telemetry data back to the App.
 
 # Bugs & Improvements
 
-- Rename the function `spi_send()` and add a pointer parameter to receive data.
+- Rename the function `spi_send_command_frame()` and add a pointer parameter to receive data.
 - Add stack and heap overflow hook functions.  
 - Improve the I²C callback function to include error checks and return different values instead of always returning `true`.
 - Simplify the logic inside the I²C callback function (interrupt handler).
