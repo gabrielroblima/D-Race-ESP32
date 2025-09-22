@@ -82,7 +82,7 @@ This bash script is designed to simplify the compilation, configuration, flashin
 ### Basic Syntax
 
 ```bash
-./idfx.sh <app_name> <action> [options]
+./idfx.sh <app_name> [options] <action>
 ```
 
 ### Available Actions
