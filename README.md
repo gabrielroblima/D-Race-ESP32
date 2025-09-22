@@ -65,19 +65,73 @@ This project exists thanks to the dedication of the team members listed below. A
 
 > **Note 2:** This repository contains multiple compilation targets, organized in the **apps/** directory. The functions that implement the actual features are organized in the **modules/** directory. It is also necessary to know the device label of your ESP32 once connected to the PC (on Linux, it is usually `/dev/ttyUSB0`).
 
-3. An example usage of the `idfx.sh` script is:  
+# IDFX Helper Script
 
-   ``` Bash
-   ./idfx.sh $APP_NAME$ -p $ESP32_LABEL$ $COMMAND$
+This bash script is designed to simplify the compilation, configuration, flashing, and monitoring of applications for the **ESP32-C3** platform using the **ESP-IDF** toolchain v6.0.0.
+
+
+## Prerequisites
+
+- **ESP-IDF** installed and configured on your system (follow [the official tutorial](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/get-started/index.html))
+- **Python** installed (required for `idf.py`).
+- A development environment set up for ESP32-C3.
+
+
+## Usage
+
+### Basic Syntax
+
+```bash
+./idfx.sh <app_name> <action> [options]
+```
+
+### Available Actions
+
+| Action       | Description                                                                 |
+|--------------|-----------------------------------------------------------------------------|
+| `build`      | Compiles the specified application.                                         |
+| `menuconfig` | Opens the configuration menu for the specified application.                |
+| `flash`      | Flashes the application to the specified serial port.                       |
+| `monitor`    | Opens the serial monitor for the specified port.                            |
+| `clean`      | Cleans the build files for all applications.                                |
+
+### Options
+
+| Option       | Description                                      |
+|--------------|--------------------------------------------------|
+| `-p <port>`  | Specifies the serial port (e.g., `/dev/ttyUSB0`). |
+
+
+## Examples
+
+1. **Compile an application**
+   ```bash
+   ./script.sh my_app build
    ```
 
-   where:  
-    - **`$APP_NAME$`** - one of the folders inside **apps/** containing a `.c` file with an `app_main` function;  
-    - **`$ESP32_LABEL$`** - the device name assigned by your PC to the connected ESP32;  
-    - **`$COMMAND$`** - one of the following: `(build | menuconfig | flash | monitor | clean)`;  
-    > **Note 3:** Do not forget to import `idf.py` into your environment, or compilation will fail (see [[1](#org8b203e6)]). If you are still unsure how to use the script, simply run `./idfx.sh` and usage examples will be displayed.
+2. **Configure an application**
+   ```bash
+   ./script.sh my_app menuconfig
+   ```
 
-4.  After running the previous command with `build`, you can `flash` the firmware to your ESP32 and then use the `monitor` option to see it running on the device.
+3. **Flash an application to a specific port**
+   ```bash
+   ./script.sh my_app -p /dev/ttyUSB0 flash
+   ```
+
+4. **Monitor an application on a specific port**
+   ```bash
+   ./script.sh my_app -p /dev/ttyUSB0 monitor
+   ```
+
+5. **Clean build files**
+   ```bash
+   ./script.sh clean
+   ```
+
+> **Note 1:** Ensure the serial port is correctly configured and accessible.
+> The script should be run from the root directory of your ESP-IDF project.
+> For more information on ESP-IDF, refer to the [official documentation](https://docs.espressif.com/projects/esp-idf/).
 
 # Usage
 
@@ -124,7 +178,36 @@ Right below, you will find some details about the interfaces in use.
 
 # Software Architecture
 
-## UART
+This section outlines the FreeRTOS configuration changes for an ESP32-C3 project using ESP-IDF v6.0.0. The project involves WiFi communication with an STM32 via SPI and I2C. The goal is to ensure system stability and responsiveness while preventing unintended watchdog triggers.
+
+---
+The FreeRTOS architecture is desgined so that
+
+![SA](./doc/rtos%20diagram.drawio.svg)
+
+## Challenges
+- **Idle Task**: FreeRTOS enters the idle task when no tasks are ready to run. Prolonged idle periods can trigger the watchdog, causing system resets.
+- **Watchdog**: The ESP32-C3 includes a watchdog timer to detect and recover from system hangs, but it can be triggered during normal operation if the idle task runs too long.
+
+## Configuration Changes
+
+### 1. Disabling Watchdog in Idle Task for CPU0
+- **Why?** Prevents false watchdog triggers during normal operation when tasks block on data.
+- **How?** Configured via `menuconfig`:
+  ```
+  Component config → ESP System Settings → Watch CPU0 Idle Task → Disabled
+  ```
+- **Impact:** Ensures system stability even if the idle task runs for extended periods.
+
+### 2. Increasing FreeRTOS Tick Rate to 1000Hz
+- **Why?** Improves task scheduling precision and reduces latency in task switching.
+- **How?** Configured via `menuconfig`:
+  ```
+  Component config → FreeRTOS → Kernel → configTICK_RATE_HZ → 1000
+  ```
+- **Impact:** Enhances system responsiveness, critical for real-time communication.
+
+---
 
 ## I²C Module
 
@@ -241,6 +324,69 @@ The SPI module runs a task with priority 1 that is closely tied to the Wi-Fi rec
 
 For more details about SPI communication on the ESP32, refer to the [SPI Master Driver documentation](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/peripherals/spi_master.html).
 
+## UART Module
+
+The UART (Universal Asynchronous Receiver/Transmitter) module is used for debugging purpose. This module allows displaying data on a monitoring terminal.
+
+## Main Functions
+
+### `uart_init`
+
+This function initializes the UART device by setting up the pins, baud rate, data bits, parity, and stop bits.
+
+``` C
+esp_err_t uart_init()
+```
+
+**Parameters:**
+
+
+**Return:**
+
+- **`ESP_OK`**: Returned if the initialization is successful. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
+
+---
+
+### `uart_print_text`
+
+This function sends a string via the configured UART port.
+
+``` C
+esp_err_t uart_print_text(const char *string)
+```
+
+**Parameters:**
+
+- **`string`** (`const char*`): Pointer to the string to be sent and displayed.
+
+**Return:**
+
+- **`ESP_OK`**: Returned if the transmission is successful. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
+
+---
+
+### `uart_print_data_frame`
+
+This function sends a command frame via the configured UART port.
+
+``` C
+esp_err_t uart_print_data_frame(const commandFrame_t *command_frame)
+```
+
+**Parameters:**
+
+- **`command_frame`** (`const commandFrame_t*`): Pointer to the frame to be sent and displayed.
+
+**Return:**
+
+- **`ESP_OK`**: Returned if the reception is successful. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
+
+---
+
+> **Note:** To test this module, you can use the IDF monitor tool to send and receive data. Ensure that the communication parameters (baud rate, data bits, parity, stop bits) match on both sides of the communication.
+
+For more details on UART communication with the ESP32, refer to the [official ESP-IDF UART Driver documentation](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/peripherals/uart.html).
+
 ## Wi-Fi Module
 
 The Wi-Fi module is composed of three functions:
@@ -313,14 +459,29 @@ Sends telemetry data back to the App.
 - **`DATA_SENT`**: In case UDP package is successfully sent.
 - **`DATA_NOT_SENT`**: In case of error.
 
-# Bugs
-Soon...
+# Bugs & Improvements
 
-# Possible Improvements
 - Rename the function `spi_send()` and add a pointer parameter to receive data.
 - Add stack and heap overflow hook functions.  
 - Improve the I²C callback function to include error checks and return different values instead of always returning `true`.
 - Simplify the logic inside the I²C callback function (interrupt handler).
+
+-- Script
+1. Due to the required IDF architecture, all components are included, disregarding the target application. A better version would only include the components required for the specified application.
+2. Currently the script relies on hard coded project names (corresponding to the ones in apps/). An improvement would be to scan the directory in apps/ and accepts the scanned project names.
+
+-- UART 
+1. A function dedicated for printing telemetry frames would be useful for future evolutions of the project.
+2. Implementing a receiver may be useful for injecting data into the middle of the communication chain and enabling more comprehensive debugging.
+
+-- FreeRTOS
+1. The `utils` module contains a function `check_command_integrity` designed to check if all the fields in the command frame received are in possible values. Implementing a check before transmitting the command to the STM32 would help in making the whole system more robust.
+
+2. The `vTask_wifi_receive_command_frame` is currently regularly checking for incoming data. A better solution seems to implement an ISR in order to save some computation power.
+
+3. No IDLE task have been properly implemented so far. It would be great to have a power saving behaviour.
+
+4. No behaviour is defined in case of stack overflow or any other hard fault error. Defining some is required.
 
 # Resources
 
