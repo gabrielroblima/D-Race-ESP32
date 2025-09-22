@@ -2,9 +2,9 @@
 #define I2C_SLV_H
 
 #include "driver/i2c_slave.h"
-#include "telemetry_frame.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "telemetry_frame.h"
 
 #define SCL_IO_NUM  7
 #define SDA_IO_NUM  6

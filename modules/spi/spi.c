@@ -34,22 +34,17 @@ esp_err_t spi_init(spi_device_handle_t *handle)
     return ESP_OK ;
 }
 
-esp_err_t spi_send(spi_device_handle_t *handle, const dataFrame_t *frame)
+esp_err_t spi_send_command_frame(spi_device_handle_t *handle, const commandFrame_t *frame)
 {
     esp_err_t status ;
-    dataFrame_t rx = {0} ;
-
+    commandFrame_t rx = {0} ;
     spi_transaction_t t = {0} ;
-
-    t.length = sizeof(dataFrame_t) * 8 ;
+    t.length = sizeof(commandFrame_t) * 8 ;
     t.tx_buffer = frame ;
     t.rx_buffer = &rx ;
-    
-
     status = spi_device_transmit(*handle, &t) ;
     if ( status != ESP_OK) {
         return status ;
     }
-    
     return ESP_OK ;
 }
