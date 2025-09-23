@@ -1,13 +1,13 @@
 #ifndef WIFI_H
 #define WIFI_H
 
-#include <netinet/in.h>
-#include <sys/types.h>
-#include <sys/socket.h>
 #include <arpa/inet.h>
-#include "data_frame.h"
-#include "telemetry_frame.h"
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include "command_frame.h"
 #include "esp_err.h"
+#include "telemetry_frame.h"
 
 #define TAG "wifi station"
 
@@ -22,7 +22,7 @@ enum WifiDataSent {DATA_SENT, DATA_NOT_SENT} ;
 typedef const char* esp_event_base_t ;
 
 esp_err_t wifi_init(int *socket_descriptor, struct sockaddr *clientaddr) ;
-enum WifiDataReceived wifi_receive(dataFrame_t *const df, int *socket_descriptor, struct sockaddr *clientaddr) ;
-enum WifiDataSent wifi_send(telemetryFrame_t *telemetry_frame, const int* const socket_descriptor, struct sockaddr* const clientaddr) ;
+enum WifiDataReceived wifi_receive_command_frame(commandFrame_t *command_frame, const int *socket_descriptor, struct sockaddr *clientaddr) ;
+enum WifiDataSent wifi_send_telemetry_frame(const telemetryFrame_t *telemetry_frame, const int *socket_descriptor, struct sockaddr *clientaddr) ;
 
 #endif // WIFI_H

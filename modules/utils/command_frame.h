@@ -1,11 +1,11 @@
-#ifndef DATA_FRAME_H
-#define DATA_FRAME_H
+#ifndef COMMAND_FRAME_H
+#define COMMAND_FRAME_H
 
 #include <inttypes.h>
 
 #define NUMBER_OF_DATAFRAME_FIELDS 7
 
-typedef struct dataFrame {
+typedef struct commandFrame {
     uint32_t buttons ;
     float left_joystick_x_axis ;
     float left_joystick_y_axis ;
@@ -13,6 +13,6 @@ typedef struct dataFrame {
     float right_joystick_y_axis ;
     float LT ;
     float RT ;
-} dataFrame_t ;
+} commandFrame_t ;
 
-#endif // DATA_FRAME_H
+#endif // COMMAND_FRAME_H

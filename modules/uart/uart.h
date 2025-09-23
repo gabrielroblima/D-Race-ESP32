@@ -2,7 +2,7 @@
 #define UART_H
 
 #include "esp_err.h"
-#include "data_frame.h"
+#include "command_frame.h"
 
 #define UART_PORT_NUM      UART_NUM_0
 #define UART_BAUD_RATE     115200
@@ -12,6 +12,6 @@
 
 esp_err_t uart_init() ;
 esp_err_t uart_print_text(const char *string) ;
-esp_err_t uart_print_data_frame(const dataFrame_t* const frame) ;
+esp_err_t uart_print_data_frame(const commandFrame_t* frame) ;
 
 #endif // UART_H

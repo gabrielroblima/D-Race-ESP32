@@ -1,18 +1,17 @@
 #include "i2c_slv.h"
-#include "uart.h"
 
-bool i2c_slave_receive_cb (i2c_slave_dev_handle_t i2c_slave, const i2c_slave_rx_done_event_data_t *evt_data, void *arg)
+bool i2c_slave_receive_cb(i2c_slave_dev_handle_t i2c_slave, const i2c_slave_rx_done_event_data_t *evt_data, void *arg)
 {
     I2CSlave_cb_params_t *params = (I2CSlave_cb_params_t *) arg ;
     telemetryFrame_t *p_telemetry_frame = params -> telemetry_frame ;
     SemaphoreHandle_t *p_telemetry_mutex = params -> mutex ;
     TaskHandle_t *p_task_wifi_send_handle = params -> task_handle ;
-    if (evt_data && evt_data -> buffer && evt_data -> length >= 6) {
-        const uint8_t *b = evt_data -> buffer ;
+    if ( evt_data && evt_data -> buffer && evt_data -> length >= 6) {
+        const uint8_t *buffer_rcv = evt_data -> buffer ;
         if ( xSemaphoreTake(*p_telemetry_mutex, 0) == pdTRUE) {
-            p_telemetry_frame -> accel_x = (uint16_t)b[0] | ((uint16_t)b[1] << 8) ;
-            p_telemetry_frame -> accel_y = (uint16_t)b[2] | ((uint16_t)b[3] << 8) ;
-            p_telemetry_frame -> accel_z = (uint16_t)b[4] | ((uint16_t)b[5] << 8) ;
+            p_telemetry_frame -> accel_x = (uint16_t)buffer_rcv[0] | ((uint16_t)buffer_rcv[1] << 8) ;
+            p_telemetry_frame -> accel_y = (uint16_t)buffer_rcv[2] | ((uint16_t)buffer_rcv[3] << 8) ;
+            p_telemetry_frame -> accel_z = (uint16_t)buffer_rcv[4] | ((uint16_t)buffer_rcv[5] << 8) ;
             xSemaphoreGive(*p_telemetry_mutex) ;
             xTaskNotify(*p_task_wifi_send_handle, 1, eSetValueWithOverwrite) ;
         }

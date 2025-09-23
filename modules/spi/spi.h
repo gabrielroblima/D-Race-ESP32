@@ -2,8 +2,8 @@
 #define SPI_H
 
 #include <string.h>
+#include "command_frame.h"
 #include "driver/spi_master.h"
-#include "uart.h"
 
 #define MOSI         2
 #define MISO         1
@@ -19,6 +19,6 @@
 #define QUEUE_SIZE   1
 
 esp_err_t spi_init(spi_device_handle_t *handle) ;
-esp_err_t spi_send(spi_device_handle_t *handle, const dataFrame_t *frame) ;
+esp_err_t spi_send_command_frame(spi_device_handle_t *handle, const commandFrame_t *frame) ;
 
-#endif //SPI_H
+#endif // SPI_H
