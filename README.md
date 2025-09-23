@@ -1,17 +1,7 @@
 
-# Table of Contents
-
-1.  [Description](#org0fcfc06)
-2.  [Dependencies](#orgc93142e)
-3.  [Installation](#orgc716e36)
-4.  [Usage](#org5e3369e)
-5.  [Wi-Fi](#org3766f42)
-6.  [Authors and acknowledgment](#org86c2850)
-7.  [Resources](#orge5484d6)
-
 # Description
 
-**Updated: 21/09/2025**
+**Updated: 23/09/2025**
 
 **Version: 1.0**
 
@@ -25,7 +15,7 @@ This involves the following tasks:
 - Ensuring the correct data format for communication with the STM32  
 - Transmitting commands to the STM32 using the SPI protocol  
 - Receiving telemetry data from the STM32 via the I²C protocol  
-- Sending telemetry data back to the computer over Wi-Fi in UDP packets
+- Sending telemetry data back to the app over Wi-Fi in UDP packets
 
 The ESP32 board used was the **ESP32-C3 DevKitC-02**, and the ESP-IDF utility `idf.py` was run with **ESP-IDF v6.0-dev-2039-g2044fba6e7**.
 
@@ -42,7 +32,7 @@ This project exists thanks to the dedication of the team members listed below. A
 [![My Skills](https://skillicons.dev/icons?i=python)](https://skillicons.dev)
 [![My Skills](https://skillicons.dev/icons?i=c)](https://skillicons.dev)
 
-> **Note 1:** The ESP-IDF is also required (see [[1](#org8b203e6)] for Linux/MacOS and [[2](#orgfbf6970)] for Windows).
+> **Note 1:** The ESP-IDF is also required ([for Linux/MacOS](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/linux-macos-setup.html) and [for Windows](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup.html)).
 
 > **Note 2:** This project was developed entirely on Linux machines. Windows and MacOS users may encounter some limitations or compatibility issues.
 
@@ -59,15 +49,15 @@ This project exists thanks to the dedication of the team members listed below. A
     git clone https://gitlab.ecole.ensicaen.fr/lima-de-medeiros/d-race-esp32.git
     ```
 
-2.  You also need to have *idf.py* installed (see [[1](#org8b203e6)], [[2](#orgfbf6970)]).
+2.  You also need to have *idf.py* installed (see previous section).
 
-> **Note 1:** The script **idfx.sh** was created to simplify compilation and configuration. It exposes the main compilation options of *idf.py*. For more details, see [[1](#org8b203e6)]. On Linux, you must first give the script execution permission with `chmod +x idfx.sh`.
+> **Note 1:** The script **idfx.sh** was created to simplify compilation and configuration. It exposes the main compilation options of *idf.py*. On Linux, you must first give the script execution permission with `chmod +x idfx.sh`.
 
 > **Note 2:** This repository contains multiple compilation targets, organized in the **apps/** directory. The functions that implement the actual features are organized in the **modules/** directory. It is also necessary to know the device label of your ESP32 once connected to the PC (on Linux, it is usually `/dev/ttyUSB0`).
 
 # IDFX Helper Script
 
-This bash script is designed to simplify the compilation, configuration, flashing, and monitoring of applications for the **ESP32-C3** platform using the **ESP-IDF** toolchain v6.0.0.
+This bash script is designed to simplify the compilation, configuration, flashing, and monitoring of applications for the **ESP32-C3** platform using the **ESP-IDF** toolchain.
 
 
 ## Prerequisites
@@ -173,12 +163,14 @@ Right below, you will find some details about the interfaces in use.
 > **Note 3:** Pins 6 and 7 are not the default I²C pins. They were reassigned due to the custom board developed at ENSICAEN that integrates the STM32 and the ESP32.
 
 **`Wi-Fi:`**
+- Wi-Fi Name: **ssid**
+- Password: **There is no password (This is not the password)!**
+- IP Address: **192.168.4.1**
 - UDP Port: **3333**
--
 
 # Software Architecture
 
-This section outlines the FreeRTOS configuration changes for an ESP32-C3 project using ESP-IDF v6.0.0. The project involves WiFi communication with an STM32 via SPI and I2C. The goal is to ensure system stability and responsiveness while preventing unintended watchdog triggers.
+This section outlines the FreeRTOS configuration changes for an ESP32-C3 project. The project involves Wi-Fi communication with an STM32 via SPI and I2C. The goal is to ensure system stability and responsiveness while preventing unintended watchdog triggers.
 
 ---
 
@@ -193,22 +185,19 @@ This section outlines the FreeRTOS configuration changes for an ESP32-C3 project
 ## Configuration Changes
 
 ### 1. Disabling Watchdog in Idle Task for CPU0
-- **Why?** Prevents false watchdog triggers during normal operation when tasks block on data.
+- **Why?** Prevents false watchdog triggers during normal operation while waiting for data.
 - **How?** Configured via `menuconfig`:
-  ```
-  Component config → ESP System Settings → Watch CPU0 Idle Task → Disabled
-  ```
+
+  > Component config → ESP System Settings → Watch CPU0 Idle Task → Disabled
 - **Impact:** Ensures system stability even if the idle task runs for extended periods.
 
 ### 2. Increasing FreeRTOS Tick Rate to 1000Hz
 - **Why?** Improves task scheduling precision and reduces latency in task switching.
 - **How?** Configured via `menuconfig`:
-  ```
-  Component config → FreeRTOS → Kernel → configTICK_RATE_HZ → 1000
-  ```
-- **Impact:** Enhances system responsiveness, critical for real-time communication.
+  
+  > Component config → FreeRTOS → Kernel → configTICK_RATE_HZ → 1000
 
----
+- **Impact:** Enhances system responsiveness, critical for real-time communication.
 
 ## I²C Module
 
@@ -227,6 +216,8 @@ typedef struct telemetryFrame {
 This module provides two main functions. The first one, `i2c_init`, configures the I²C bus by setting the pins, the slave address, and the buffer size. It also creates the I²C slave instance and registers the callback functions (e.g., on receive, on send). The macros used to configure the I²C module are defined in `i2c_slv.h`.
 
 > **Note 2:** The use of callback functions was not an arbitrary choice. Unfortunately, the ESP-IDF version used in this project only provides an interrupt-driven I²C implementation.
+
+---
 
 ``` C
 esp_err_t i2c_init(i2c_slave_dev_handle_t *slave_handle, I2CSlave_cb_params_t *params)
@@ -247,6 +238,7 @@ esp_err_t i2c_init(i2c_slave_dev_handle_t *slave_handle, I2CSlave_cb_params_t *p
 
 The second function, `i2c_slave_receive_cb`, is a callback that is triggered whenever the I²C master sends new data.
 
+---
 ``` C
 bool i2c_slave_receive_cb (i2c_slave_dev_handle_t i2c_slave, const i2c_slave_rx_done_event_data_t *evt_data, void *arg)
 ```
@@ -291,6 +283,7 @@ The SPI module provides two functions: `spi_init(...)` and `spi_send_command_fra
 
 The descriptions of these functions are provided below.
 
+---
 ``` C
 esp_err_t spi_init(spi_device_handle_t *handle)
 ```
@@ -303,6 +296,7 @@ esp_err_t spi_init(spi_device_handle_t *handle)
 
 - **`ESP_OK`**: Returned if the initialization completes successfully. For other possible return values, see the [ESP-IDF Error Codes and Helper Functions](https://docs.espressif.com/projects/esp-idf/en/latest/esp32c3/api-reference/system/esp_err.html#_CPPv49esp_err_t).
 
+---
 ``` C
 esp_err_t spi_send_command_frame(spi_device_handle_t *handle, const commandFrame_t *frame)
 ```
@@ -331,7 +325,7 @@ The UART (Universal Asynchronous Receiver/Transmitter) module is used for debugg
 
 ## Main Functions
 
-### `uart_init`
+### uart_init
 
 This function initializes the UART device by setting up the pins, baud rate, data bits, parity, and stop bits.
 
@@ -348,7 +342,7 @@ esp_err_t uart_init()
 
 ---
 
-### `uart_print_text`
+### uart_print_text
 
 This function sends a string via the configured UART port.
 
@@ -366,7 +360,7 @@ esp_err_t uart_print_text(const char *string)
 
 ---
 
-### `uart_print_data_frame`
+### uart_print_data_frame
 
 This function sends a command frame via the configured UART port.
 
@@ -408,12 +402,12 @@ Initializes and configures the Wi-Fi and UDP server in four steps:
    - Creates the Wi-Fi driver task and initializes the Wi-Fi driver.  
 
 3. **`wifi_config_phase()`**  
-   - Configures the Wi-Fi mode as Station or Access Point (WIFI<sub>MODE</sub><sub>STA</sub>/WIFI<sub>MODE</sub><sub>AP</sub>).
+   - Configures the Wi-Fi mode as Station or Access Point (WIFI_MODE_STA/WIFI_MODE_AP).
 
 4. **`udp_server_init()`**  
    - Configures the socket and the UDP server address. 
 
-For more information about the ESP32 Wi-Fi implementation, see [[4](#org38506dd)].
+More information about the [ESP32 Wi-Fi](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi.html) implementation.
 
 **Parameters:**
 
@@ -424,8 +418,9 @@ For more information about the ESP32 Wi-Fi implementation, see [[4](#org38506dd)
 **Return:**
 
 -   **`ESP_OK`**: If the initialization occurs successfully.
--   **`ESP_ERR_XXX`**: If initialization fails, for more information(see [[3](#orgc9b6d8d)]).
+-   **`ESP_ERR_XXX`**: If initialization fails, [more information](https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_err.html).
 
+---
 ``` C
 enum WifiDataReceived wifi_receive_command_frame(commandFrame_t *command_frame, const int *socket_descriptor, struct sockaddr *clientaddr)
 ```
@@ -443,6 +438,7 @@ Receives and formats the UDP command data sent by the application. Since the dat
 - **`DATA_RECEIVED`**: Returned when data reception and formatting succeed.  
 - **`NO_DATA`**: Returned when data reception or formatting fails.
 
+---
 ``` C
 enum WifiDataSent wifi_send_telemetry_frame(const telemetryFrame_t *telemetry_frame, const int *socket_descriptor, struct sockaddr *clientaddr)
 ```
@@ -462,32 +458,23 @@ Sends telemetry data back to the App.
 
 # Bugs & Improvements
 
-- Rename the function `spi_send_command_frame()` and add a pointer parameter to receive data.
-- Add stack and heap overflow hook functions.  
-- Improve the I²C callback function to include error checks and return different values instead of always returning `true`.
-- Simplify the logic inside the I²C callback function (interrupt handler).
+## FreeRTOS
+1. The `utils` module contains the function `check_command_integrity`, designed to verify that all fields in the received command frame hold valid values. Running this check before transmitting the command to the STM32 would make the system more robust.  
+2. The `vTask_wifi_receive_command_frame` currently polls for incoming data. A better approach would be to implement an ISR to save computation power.  
+3. No proper IDLE task has been implemented so far. Introducing one would enable power-saving behavior.  
+4. No behavior is currently defined for stack overflows or other hard fault errors. Defining proper fault-handling mechanisms is required.
 
--- Script
-1. Due to the required IDF architecture, all components are included, disregarding the target application. A better version would only include the components required for the specified application.
-2. Currently the script relies on hard coded project names (corresponding to the ones in apps/). An improvement would be to scan the directory in apps/ and accepts the scanned project names.
+## I²C
+1. Improve the I²C callback function by adding error checks and returning status codes instead of always returning `true`.
+2. Simplify the logic inside the I²C callback function (interrupt handler).
 
--- UART 
-1. A function dedicated for printing telemetry frames would be useful for future evolutions of the project.
-2. Implementing a receiver may be useful for injecting data into the middle of the communication chain and enabling more comprehensive debugging.
+## Script IDFX
+1. Due to the ESP-IDF architecture, all components are currently included, regardless of the target application. A better approach would be to include only the components required for the specific application. 
+2. The script currently relies on hard-coded project names (matching those in **apps/**). An improvement would be to scan the **apps/** directory automatically and accept the detected project names.
 
--- FreeRTOS
-1. The `utils` module contains a function `check_command_integrity` designed to check if all the fields in the command frame received are in possible values. Implementing a check before transmitting the command to the STM32 would help in making the whole system more robust.
+## SPI
+1. Rename the function `spi_send_command_frame()` and add a pointer parameter for receiving data. 
 
-2. The `vTask_wifi_receive_command_frame` is currently regularly checking for incoming data. A better solution seems to implement an ISR in order to save some computation power.
-
-3. No IDLE task have been properly implemented so far. It would be great to have a power saving behaviour.
-
-4. No behaviour is defined in case of stack overflow or any other hard fault error. Defining some is required.
-
-# Resources
-
--   <a id="org8b203e6"></a> <https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/linux-macos-setup.html>
--   <a id="orgfbf6970"></a> <https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup.html>
--   <a id="orgc9b6d8d"></a> <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/esp_err.html>
--   <a id="org38506dd"></a> <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-guides/wifi.html>
-
+## UART 
+1. A dedicated function for printing telemetry frames would be useful for future evolutions of the project.  
+2. Implementing a receiver could allow injecting data into the communication chain, enabling more comprehensive debugging.
